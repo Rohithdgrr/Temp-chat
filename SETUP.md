@@ -6,7 +6,9 @@ private Cloudflare R2 uploads, database migrations, and cleanup cron.
 ## 1. Prerequisites
 
 - Node.js 18+ and npm
-- A Neon PostgreSQL project (free tier works)
+- PostgreSQL 14+: a Neon project (free tier works) for production, or a local
+  PostgreSQL server for development (`*.neon.tech` URLs use the Neon HTTP
+  driver; other PostgreSQL URLs use `pg`)
 - A Cloudflare account with R2 enabled (for file uploads and TempShare)
 
 ## 2. Install Dependencies
@@ -22,7 +24,7 @@ Fill in `.env.local`:
 
 | Variable | Description |
 | --- | --- |
-| `DATABASE_URL` | Neon connection string, including `?sslmode=require` |
+| `DATABASE_URL` | Neon connection string (`?sslmode=require`), or a local PostgreSQL URL such as `postgresql://postgres@127.0.0.1:5432/tempchat` |
 | `R2_ACCOUNT_ID` | Cloudflare account ID (found in the dashboard URL) |
 | `R2_ACCESS_KEY_ID` | R2 API token access key |
 | `R2_SECRET_ACCESS_KEY` | R2 API token secret |
@@ -69,12 +71,13 @@ Push the schema directly from `lib/db/schema.ts`:
 npm run db:push
 ```
 
-For controlled environments, apply the SQL migrations in `drizzle/` instead:
+For controlled environments or local PostgreSQL, apply the SQL migrations in
+`drizzle/` instead:
 
 ```bash
 # Example with psql
-psql "$DATABASE_URL" -f drizzle/0000_*.sql
-psql "$DATABASE_URL" -f drizzle/0001_*.sql
+psql "$DATABASE_URL" -f drizzle/0000_moaning_electro.sql
+psql "$DATABASE_URL" -f drizzle/0001_neat_phantom_reporter.sql
 ```
 
 The upgrade migration (`0001_*`) is additive (new `files` and `share_files`
@@ -133,7 +136,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 | File preview/download link stops working after a while | Signed R2 URLs are short-lived (downloads 5 minutes, uploads 15 minutes). Reload the chat or click download again to get a fresh redirect. |
 | `422 UPLOAD_NOT_FOUND` when sending a file message | The direct R2 upload did not complete before finalizing (aborted or interrupted). Retry the upload. |
 | `401 UNAUTHORIZED`/`403` in chat | Your stored room identity is missing or stale (e.g. cleared storage or room reset). The chat clears the identity and shows the join gate; join again. |
-| `Cannot connect to database` | Check `DATABASE_URL`, ensure `?sslmode=require`, and verify the Neon project is active. |
+| `Cannot connect to database` | Check `DATABASE_URL` and that PostgreSQL is running. For Neon ensure `?sslmode=require` and verify the project is active; for local PostgreSQL verify host/port/database. |
 | Legacy Catbox file link shows unavailable | Legacy download redirects only allow `catbox.moe` / `catbox.to` hosts and the original object may have been removed externally. |
 
 ## Deployment Checklist

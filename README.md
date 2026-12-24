@@ -37,7 +37,7 @@ on their own and are removed by scheduled cleanup.
 ```text
 Browser (Next.js App Router, React)
   ├─ /create, /join ──POST /api/rooms/{create,join}──► Next.js route handlers
-  ├─ /chat/[code] ──SSR bootstrap──► lib/rooms/bootstrap ──► Neon Postgres
+  ├─ /chat/[code] ──SSR bootstrap──► lib/rooms/bootstrap ──► PostgreSQL
   │      ├─ GET  /api/rooms/CODE/sync?after=&userId=   (1.5 s delta polling)
   │      ├─ POST /api/rooms/CODE/messages               (text / attachment)
   │      ├─ PATCH/POST/DELETE message actions           (react, pin, view, vote, delete)
@@ -49,7 +49,7 @@ Browser (Next.js App Router, React)
         deletes expired/pending R2 objects and rows
 ```
 
-- **Database:** Neon PostgreSQL with Drizzle ORM (`lib/db/schema.ts`).
+- **Database:** PostgreSQL with Drizzle ORM (`lib/db/schema.ts`); Neon HTTP driver on `*.neon.tech`, `pg` for local PostgreSQL.
 - **Storage:** private Cloudflare R2 bucket; no public bucket URLs are issued.
   Uploads/downloads use short-lived signed URLs.
 - **No SSE/WebSocket infrastructure:** sync is a DB-backed delta poll with
@@ -70,7 +70,7 @@ Browser (Next.js App Router, React)
 ### Prerequisites
 
 - Node.js 18+
-- A Neon PostgreSQL database
+- A PostgreSQL 14+ database (Neon for production, or local PostgreSQL for development)
 - A private Cloudflare R2 bucket + API token (for file features)
 
 ### Setup
@@ -91,7 +91,7 @@ troubleshooting), see [SETUP.md](./SETUP.md).
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | Neon PostgreSQL connection string |
+| `DATABASE_URL` | Yes | Neon connection string, or any PostgreSQL URL for local development |
 | `R2_ACCOUNT_ID` | For files | Cloudflare account ID |
 | `R2_ACCESS_KEY_ID` | For files | R2 API token access key |
 | `R2_SECRET_ACCESS_KEY` | For files | R2 API token secret |
