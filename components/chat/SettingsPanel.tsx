@@ -40,13 +40,17 @@ function ToggleRow({
   onToggle: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background p-3">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2 text-sm font-medium">
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-background/70 p-3.5">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           {icon}
-          <span id={`${id}-label`}>{label}</span>
+        </span>
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-foreground">
+            <span id={`${id}-label`}>{label}</span>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
         </div>
-        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
       </div>
       <button
         type="button"
@@ -55,7 +59,7 @@ function ToggleRow({
         aria-labelledby={`${id}-label`}
         onClick={onToggle}
         className={cn(
-          "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           checked
             ? "border-primary bg-primary"
             : "border-border bg-muted"
@@ -63,8 +67,8 @@ function ToggleRow({
       >
         <span
           className={cn(
-            "inline-block h-6 w-6 rounded-full bg-background shadow transition-transform",
-            checked ? "translate-x-7" : "translate-x-1"
+            "inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform",
+            checked ? "translate-x-6" : "translate-x-1"
           )}
           aria-hidden="true"
         />
@@ -111,9 +115,12 @@ export function SettingsPanel({
           <SheetDescription>Preferences are saved on this device.</SheetDescription>
         </SheetHeader>
         <SheetBody className="space-y-4">
-          <section className="space-y-2" aria-labelledby="settings-theme-label">
-            <h2 id="settings-theme-label" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Theme
+          <section className="space-y-2.5" aria-labelledby="settings-theme-label">
+            <h2
+              id="settings-theme-label"
+              className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            >
+              Appearance
             </h2>
             <div className="grid grid-cols-3 gap-2">
               {THEME_OPTIONS.map((option) => {
@@ -126,10 +133,10 @@ export function SettingsPanel({
                     aria-pressed={active}
                     onClick={() => onChange({ theme: option.value })}
                     className={cn(
-                      "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl border text-xs font-semibold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
+                        ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/20"
+                        : "border-border/80 bg-background/70 text-muted-foreground hover:bg-accent hover:text-foreground"
                     )}
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
@@ -140,60 +147,72 @@ export function SettingsPanel({
             </div>
           </section>
 
-          <ToggleRow
-            id="setting-sound"
-            label="Sound effects"
-            description="Play a soft beep for new messages."
-            icon={<Volume2 className="h-4 w-4 text-primary" aria-hidden="true" />}
-            checked={settings.sound}
-            onToggle={() => {
-              const next = !settings.sound;
-              onChange({ sound: next });
-              if (next) playBeep();
-            }}
-          />
+          <section className="space-y-2.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Chat
+            </h2>
+            <ToggleRow
+              id="setting-sound"
+              label="Sound effects"
+              description="Play a soft beep for new messages."
+              icon={<Volume2 className="h-4 w-4" aria-hidden="true" />}
+              checked={settings.sound}
+              onToggle={() => {
+                const next = !settings.sound;
+                onChange({ sound: next });
+                if (next) playBeep();
+              }}
+            />
 
-          <ToggleRow
-            id="setting-compact"
-            label="Compact mode"
-            description="Tighter spacing between messages."
-            icon={<MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" />}
-            checked={settings.compact}
-            onToggle={() => onChange({ compact: !settings.compact })}
-          />
+            <ToggleRow
+              id="setting-compact"
+              label="Compact mode"
+              description="Tighter spacing between messages."
+              icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}
+              checked={settings.compact}
+              onToggle={() => onChange({ compact: !settings.compact })}
+            />
 
-          {settings.sound && (
-            <button
-              type="button"
-              onClick={() => playBeep()}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Play test sound
-            </button>
-          )}
+            {settings.sound && (
+              <button
+                type="button"
+                onClick={() => playBeep()}
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-border/80 bg-background/70 px-3 text-xs font-semibold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Play test sound
+              </button>
+            )}
+          </section>
 
           <section
-            className="rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground"
+            className="rounded-2xl border border-border/80 bg-muted/40 p-4 text-xs text-muted-foreground"
             aria-labelledby="settings-room-label"
           >
-            <h2 id="settings-room-label" className="mb-2 text-xs font-semibold uppercase tracking-wide">
+            <h2
+              id="settings-room-label"
+              className="mb-2.5 text-xs font-bold uppercase tracking-wider"
+            >
               Room info
             </h2>
-            <dl className="space-y-1.5">
+            <dl className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <dt>Code</dt>
-                <dd className="font-mono font-semibold text-foreground">{formatCode(roomCode)}</dd>
+                <dd className="rounded-lg bg-card px-2 py-0.5 font-mono font-bold tracking-wider text-foreground shadow-sm">
+                  {formatCode(roomCode)}
+                </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt>Expires</dt>
-                <dd className="text-right text-foreground">{formatExpiry(expiresAt)}</dd>
+                <dd className="text-right font-medium text-foreground">
+                  {formatExpiry(expiresAt)}
+                </dd>
               </div>
             </dl>
           </section>
 
           <Link
             href="/help"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border/80 bg-background/70 px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <HelpCircle className="h-4 w-4" aria-hidden="true" />
             Help &amp; FAQ

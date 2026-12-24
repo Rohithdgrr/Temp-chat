@@ -6,7 +6,7 @@ import { handleApiError } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/errors";
 import { uuidSchema } from "@/lib/validation";
 import { isInlineSafeMime } from "@/lib/files/classify";
-import { createDownloadUrl } from "@/lib/r2/presign";
+import { createDownloadUrl, deleteObjects } from "@/lib/r2/presign";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +43,30 @@ export async function GET(
     const response = NextResponse.redirect(url, 302);
     response.headers.set("Cache-Control", "private, no-store");
     return response;
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const database = requireDb();
+    const { id } = await params;
+    if (!uuidSchema.safeParse(id).success) {
+      throw new ApiError(404, "FILE_NOT_FOUND", "File not found");
+    }
+    const [deleted] = await database
+      .delete(shareFiles)
+      .where(eq(shareFiles.id, id))
+      .returning({ id: shareFiles.id, key: shareFiles.key });
+    if (!deleted) {
+      throw new ApiError(404, "FILE_NOT_FOUND", "File not found");
+    }
+    await deleteObjects([deleted.key]).catch(() => undefined);
+    return NextResponse.json({ deleted: true, id: deleted.id });
   } catch (error) {
     return handleApiError(error);
   }

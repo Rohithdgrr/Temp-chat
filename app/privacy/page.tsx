@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Cloud, Database, FileX, Lock, UserX } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Cloud, Database, FileX, Lock, Shield, UserX } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -10,22 +10,34 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="relative min-h-dvh bg-background text-foreground">
+      <div
+        className="bg-hero-glow pointer-events-none fixed inset-x-0 top-0 h-80 opacity-65"
+        aria-hidden="true"
+      />
       <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-        <h1 className="text-2xl font-bold sm:text-3xl">Privacy Policy</h1>
-        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-          Last updated: December 24, 2026
-        </p>
+      <main className="relative z-10 mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mb-8 sm:mb-10">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-card/80 px-3 py-1 text-xs font-semibold text-primary shadow-sm backdrop-blur">
+            <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+            Privacy
+          </span>
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Privacy Policy
+          </h1>
+          <p className="mt-2 text-xs font-medium text-muted-foreground sm:text-sm">
+            Last updated: December 24, 2026
+          </p>
+        </div>
 
-        <div className="mt-6 space-y-8 sm:mt-8">
+        <div className="space-y-8">
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold sm:text-xl">Data Collection</h2>
-            <p className="text-sm text-muted-foreground sm:text-base">
+            <h2 className="text-lg font-bold tracking-tight sm:text-xl">Data Collection</h2>
+            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
               TempChat is designed with privacy in mind. We collect only what is
               needed to run temporary rooms and file links:
             </p>
-            <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground sm:pl-6 sm:text-base">
+            <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground sm:pl-6 sm:text-base">
               <li>
                 <strong className="text-foreground">Room codes:</strong>{" "}
                 temporary identifiers for chat rooms.
@@ -51,20 +63,19 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold sm:text-xl">Data Deletion</h2>
+            <h2 className="text-lg font-bold tracking-tight sm:text-xl">Data Deletion</h2>
             <Card>
-              <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
-                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                  <FileX
-                    className="h-5 w-5 shrink-0 text-destructive"
-                    aria-hidden="true"
-                  />
+              <CardHeader className="p-5 pb-2 sm:p-6 sm:pb-3">
+                <CardTitle className="flex items-center gap-2.5 text-base sm:text-lg">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+                    <FileX className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   Automatic cleanup
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2 p-4 pt-0 text-sm text-muted-foreground sm:p-6 sm:pt-0 sm:text-base">
+              <CardContent className="space-y-2.5 p-5 pt-0 text-sm leading-relaxed text-muted-foreground sm:p-6 sm:pt-0 sm:pl-[4.5rem]">
                 <p>Data is removed when:</p>
-                <ul className="list-disc space-y-1 pl-5 sm:pl-6">
+                <ul className="list-disc space-y-1 pl-5">
                   <li>A room reaches its expiration time (1 hour, 24 hours, or 7 days).</li>
                   <li>A TempShare link reaches its 7-day expiration.</li>
                   <li>A message or file is deleted by its sender.</li>
@@ -80,18 +91,17 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold sm:text-xl">No Account Required</h2>
+            <h2 className="text-lg font-bold tracking-tight sm:text-xl">No Account Required</h2>
             <Card>
-              <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
-                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                  <UserX
-                    className="h-5 w-5 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
+              <CardHeader className="p-5 pb-2 sm:p-6 sm:pb-3">
+                <CardTitle className="flex items-center gap-2.5 text-base sm:text-lg">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <UserX className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   No personal information
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-0 text-sm text-muted-foreground sm:p-6 sm:pt-0 sm:text-base">
+              <CardContent className="p-5 pt-0 text-sm leading-relaxed text-muted-foreground sm:p-6 sm:pt-0 sm:pl-[4.5rem]">
                 We don&apos;t require sign-up, email, or a phone number. You can
                 start chatting with just a nickname. Do not share sensitive
                 personal information in rooms or file links.
@@ -100,23 +110,22 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold sm:text-xl">Local Storage</h2>
+            <h2 className="text-lg font-bold tracking-tight sm:text-xl">Local Storage</h2>
             <Card>
-              <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
-                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                  <Lock
-                    className="h-5 w-5 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
+              <CardHeader className="p-5 pb-2 sm:p-6 sm:pb-3">
+                <CardTitle className="flex items-center gap-2.5 text-base sm:text-lg">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Lock className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   Stored on your device
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2 p-4 pt-0 text-sm text-muted-foreground sm:p-6 sm:pt-0 sm:text-base">
+              <CardContent className="space-y-2.5 p-5 pt-0 text-sm leading-relaxed text-muted-foreground sm:p-6 sm:pt-0 sm:pl-[4.5rem]">
                 <p>
                   TempChat keeps a few values in your browser&apos;s local
                   storage instead of cookies:
                 </p>
-                <ul className="list-disc space-y-1 pl-5 sm:pl-6">
+                <ul className="list-disc space-y-1 pl-5">
                   <li>
                     <strong className="text-foreground">Room identity:</strong>{" "}
                     a temporary user ID and nickname for each room you join, so
@@ -137,17 +146,17 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold sm:text-xl">Service Providers</h2>
+            <h2 className="text-lg font-bold tracking-tight sm:text-xl">Service Providers</h2>
             <Card>
-              <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
-                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                  <Cloud
-                    className="h-5 w-5 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  Infrastructure</CardTitle>
+              <CardHeader className="p-5 pb-2 sm:p-6 sm:pb-3">
+                <CardTitle className="flex items-center gap-2.5 text-base sm:text-lg">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Cloud className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  Infrastructure
+                </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2 p-4 pt-0 text-sm text-muted-foreground sm:p-6 sm:pt-0 sm:text-base">
+              <CardContent className="p-5 pt-0 text-sm leading-relaxed text-muted-foreground sm:p-6 sm:pt-0 sm:pl-[4.5rem]">
                 <p>
                   Messages, room metadata, and file records are stored in a
                   PostgreSQL database (Neon). File contents are stored in
@@ -160,18 +169,17 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold sm:text-xl">Security &amp; Encryption</h2>
+            <h2 className="text-lg font-bold tracking-tight sm:text-xl">Security &amp; Encryption</h2>
             <Card>
-              <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
-                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                  <Database
-                    className="h-5 w-5 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
+              <CardHeader className="p-5 pb-2 sm:p-6 sm:pb-3">
+                <CardTitle className="flex items-center gap-2.5 text-base sm:text-lg">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Database className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   Access model
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-0 text-sm text-muted-foreground sm:p-6 sm:pt-0 sm:text-base">
+              <CardContent className="p-5 pt-0 text-sm leading-relaxed text-muted-foreground sm:p-6 sm:pt-0 sm:pl-[4.5rem]">
                 <p>
                   Rooms and TempShare links are protected by unguessable codes
                   or IDs, not passwords. Conversations are not end-to-end
@@ -182,13 +190,13 @@ export default function PrivacyPage() {
             </Card>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold sm:text-xl">Contact</h2>
+          <section className="space-y-3 border-t border-border/70 pt-6">
+            <h2 className="text-lg font-bold tracking-tight sm:text-xl">Contact</h2>
             <p className="break-words text-sm text-muted-foreground sm:text-base">
               For privacy concerns, contact us at{" "}
               <a
                 href="mailto:privacy@tempchat.app"
-                className="font-medium text-primary hover:underline"
+                className="font-semibold text-primary hover:underline"
               >
                 privacy@tempchat.app
               </a>
@@ -196,7 +204,7 @@ export default function PrivacyPage() {
             </p>
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+              className="inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline"
             >
               Back to TempChat
             </Link>

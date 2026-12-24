@@ -77,7 +77,7 @@ export function ExportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-2xl">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-3xl">
         <DialogHeader>
           <DialogTitle>Export chat</DialogTitle>
           <DialogDescription>
@@ -85,9 +85,9 @@ export function ExportDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
-          <div className="text-sm text-muted-foreground">
-            {messageCount} message{messageCount !== 1 ? "s" : ""} to export
+        <div className="space-y-4 py-1">
+          <div className="inline-flex rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
+            {messageCount} message{messageCount !== 1 ? "s" : ""} ready to export
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -96,14 +96,16 @@ export function ExportDialog({
               aria-pressed={format === "json"}
               onClick={() => setFormat("json")}
               className={cn(
-                "min-h-24 rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "min-h-24 rounded-2xl border p-4 text-left transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 format === "json"
-                  ? "border-primary bg-primary/10"
-                  : "border-border bg-background hover:bg-accent"
+                  ? "border-primary bg-primary/10 ring-1 ring-primary/20"
+                  : "border-border/80 bg-background/70 hover:bg-accent"
               )}
             >
-              <FileJson className="mb-2 h-6 w-6 text-primary" aria-hidden="true" />
-              <div className="font-medium">JSON</div>
+              <span className="mb-2.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300">
+                <FileJson className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="font-bold text-foreground">JSON</div>
               <div className="text-xs text-muted-foreground">Machine readable</div>
             </button>
 
@@ -112,14 +114,16 @@ export function ExportDialog({
               aria-pressed={format === "txt"}
               onClick={() => setFormat("txt")}
               className={cn(
-                "min-h-24 rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "min-h-24 rounded-2xl border p-4 text-left transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 format === "txt"
-                  ? "border-primary bg-primary/10"
-                  : "border-border bg-background hover:bg-accent"
+                  ? "border-primary bg-primary/10 ring-1 ring-primary/20"
+                  : "border-border/80 bg-background/70 hover:bg-accent"
               )}
             >
-              <FileText className="mb-2 h-6 w-6 text-primary" aria-hidden="true" />
-              <div className="font-medium">Text</div>
+              <span className="mb-2.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300">
+                <FileText className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="font-bold text-foreground">Text</div>
               <div className="text-xs text-muted-foreground">Human readable</div>
             </button>
           </div>
@@ -134,7 +138,12 @@ export function ExportDialog({
           >
             Cancel
           </Button>
-          <Button type="button" className="h-11" onClick={handleExport} disabled={loading}>
+          <Button
+            type="button"
+            className="primary-gradient h-11 border-0 text-white shadow-glow hover:opacity-95"
+            onClick={handleExport}
+            disabled={loading}
+          >
             {loading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />

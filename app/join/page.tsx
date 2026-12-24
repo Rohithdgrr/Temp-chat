@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -8,12 +8,13 @@ import {
   ArrowLeft,
   Loader2,
   LogIn,
-  MessageSquare,
   UserCheck,
 } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiClientError, apiFetch, jsonBody } from "@/lib/client/api";
 import {
   getRoomIdentity,
@@ -21,6 +22,7 @@ import {
   type RoomIdentity,
 } from "@/lib/client/identity";
 import { formatCode, isValidCode, normalizeCode } from "@/lib/code-generator";
+import { cn } from "@/lib/utils";
 
 interface JoinResponse {
   code: string;
@@ -215,189 +217,245 @@ function JoinContent() {
   const showContinue = Boolean(existingIdentity && !joinAsNew && isComplete);
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background p-4 text-foreground">
-      <Card className="w-full max-w-md rounded-2xl shadow-lg">
-        <CardHeader className="space-y-2 p-4 pb-2 sm:p-6 sm:pb-2">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back
-          </Link>
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <MessageSquare className="h-7 w-7" aria-hidden="true" />
-            </div>
-            <CardTitle className="text-2xl">Join a Room</CardTitle>
-          </div>
-        </CardHeader>
+    <div className="relative flex min-h-dvh flex-col bg-background text-foreground">
+      <div
+        className="bg-hero-glow pointer-events-none fixed inset-0"
+        aria-hidden="true"
+      />
+      <div
+        className="bg-dot-pattern pointer-events-none fixed inset-0 opacity-60 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_30%,#000_30%,transparent_100%)]"
+        aria-hidden="true"
+      />
 
-        <CardContent className="p-4 pt-4 sm:p-6 sm:pt-4">
-          <form onSubmit={handleJoin} className="space-y-5">
-            <div className="space-y-2">
-              <span className="block text-sm font-medium">Room Code</span>
-              <div
-                className={`mx-auto grid w-full max-w-xs grid-cols-6 gap-1.5 sm:gap-2 ${
-                  shake ? "motion-safe:animate-pulse" : ""
-                }`}
-                onPaste={handlePaste}
-              >
-                {code.map((char, index) => (
-                  <Input
-                    key={index}
-                    ref={(el) => {
-                      inputRefs.current[index] = el;
-                    }}
-                    value={char}
-                    onChange={(event) =>
-                      handleCodeChange(index, event.target.value)
-                    }
-                    onKeyDown={(event) => handleKeyDown(index, event)}
-                    onFocus={(event) => event.target.select()}
-                    className={`h-14 w-full min-w-0 rounded-xl px-0 text-center font-mono text-xl font-bold uppercase transition-colors focus-visible:ring-2 ${
-                      shake
-                        ? "border-destructive ring-2 ring-destructive/30"
-                        : char
-                          ? "border-primary/60 bg-primary/5"
-                          : ""
-                    }`}
-                    inputMode="text"
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    maxLength={6}
-                    autoComplete="off"
-                    disabled={loading || showContinue}
-                    aria-label={`Room code character ${index + 1}`}
-                    aria-invalid={shake || undefined}
-                  />
-                ))}
-              </div>
-              <p className="text-center text-xs text-muted-foreground">
-                Type or paste the 6-character code
-              </p>
-            </div>
+      <header className="safe-top relative z-10 mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
+        <Link
+          href="/"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border/70 bg-card/80 px-3 text-sm font-medium text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back
+        </Link>
+        <Link
+          href="/"
+          className="hidden items-center gap-2 font-bold tracking-tight sm:inline-flex"
+        >
+          <BrandMark size="sm" />
+          <span>TempChat</span>
+        </Link>
+        <ThemeToggle />
+      </header>
 
-            {showContinue && existingIdentity ? (
-              <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
-                <div className="flex items-start gap-2.5">
-                  <UserCheck
-                    className="mt-0.5 h-5 w-5 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 text-sm">
-                    <p className="font-medium">
-                      You&apos;re already in {formatCode(fullCode)}
-                    </p>
-                    <p className="mt-0.5 break-words text-muted-foreground">
-                      Continue as{" "}
-                      <span className="font-medium text-foreground">
-                        {existingIdentity.nickname}
-                      </span>
-                    </p>
-                  </div>
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-10 pt-2">
+        <Card className="w-full max-w-md overflow-hidden rounded-3xl border-border/80 bg-card/95 shadow-elevated backdrop-blur">
+          <div className="primary-gradient h-1 w-full" aria-hidden="true" />
+          <CardHeader className="space-y-3 px-6 pb-3 pt-7 text-center sm:px-7">
+            <div className="mx-auto">
+              <BrandMark size="lg" className="shadow-glow" />
+            </div>
+            <div className="space-y-1">
+              <CardTitle className="text-2xl tracking-tight">
+                Join a Room
+              </CardTitle>
+              <CardDescription>
+                Enter the 6-character code shared with you.
+              </CardDescription>
+            </div>
+          </CardHeader>
+
+          <CardContent className="px-6 pb-7 pt-3 sm:px-7">
+            <form onSubmit={handleJoin} className="space-y-5">
+              <div className="space-y-2.5">
+                <span className="block text-center text-sm font-semibold text-foreground">
+                  Room Code
+                </span>
+                <div
+                  className={cn(
+                    "mx-auto flex w-full items-center justify-center gap-1.5 sm:gap-2",
+                    shake && "motion-safe:animate-shake"
+                  )}
+                  onPaste={handlePaste}
+                >
+                  {code.map((char, index) => (
+                    <Fragment key={index}>
+                      {index === 3 && (
+                        <span
+                          className="select-none px-0.5 font-mono text-lg font-bold text-muted-foreground/60"
+                          aria-hidden="true"
+                        >
+                          –
+                        </span>
+                      )}
+                      <Input
+                        ref={(el) => {
+                          inputRefs.current[index] = el;
+                        }}
+                        value={char}
+                        onChange={(event) =>
+                          handleCodeChange(index, event.target.value)
+                        }
+                        onKeyDown={(event) => handleKeyDown(index, event)}
+                        onFocus={(event) => event.target.select()}
+                        className={cn(
+                          "h-14 w-11 min-w-0 rounded-xl px-0 text-center font-mono text-xl font-bold uppercase shadow-sm transition-all sm:h-[60px] sm:w-12 sm:text-2xl",
+                          shake
+                            ? "border-destructive ring-2 ring-destructive/25"
+                            : char
+                              ? "border-primary/60 bg-primary/5 text-primary"
+                              : "bg-background/70"
+                        )}
+                        inputMode="text"
+                        autoCapitalize="characters"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        maxLength={6}
+                        autoComplete="off"
+                        disabled={loading || showContinue}
+                        aria-label={`Room code character ${index + 1}`}
+                        aria-invalid={shake || undefined}
+                      />
+                    </Fragment>
+                  ))}
                 </div>
-                <Button
-                  type="submit"
-                  className="h-12 w-full text-base"
-                  disabled={loading}
-                >
-                  Continue as {existingIdentity.nickname}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setJoinAsNew(true);
-                    setError("");
-                    requestAnimationFrame(() => inputRefs.current[5]?.focus());
-                  }}
-                  className="min-h-11 w-full rounded-lg text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Join as a different guest
-                </button>
+                <p className="text-center text-xs text-muted-foreground">
+                  Tip: paste the full code directly into any box
+                </p>
               </div>
-            ) : (
-              <>
-                {existingIdentity && (
+
+              {showContinue && existingIdentity ? (
+                <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                      <UserCheck className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 text-sm">
+                      <p className="font-semibold text-foreground">
+                        You&apos;re already in{" "}
+                        <span className="font-mono">
+                          {formatCode(fullCode)}
+                        </span>
+                      </p>
+                      <p className="mt-0.5 break-words text-muted-foreground">
+                        Continue as{" "}
+                        <span className="font-semibold text-foreground">
+                          {existingIdentity.nickname}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="submit"
+                    className="primary-gradient h-12 w-full border-0 text-base text-white shadow-glow hover:opacity-95"
+                    disabled={loading}
+                  >
+                    Continue as {existingIdentity.nickname}
+                  </Button>
                   <button
                     type="button"
                     onClick={() => {
-                      setJoinAsNew(false);
+                      setJoinAsNew(true);
                       setError("");
+                      requestAnimationFrame(() => inputRefs.current[5]?.focus());
                     }}
-                    className="min-h-11 w-full rounded-lg text-left text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="min-h-10 w-full rounded-lg text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    Continue as {existingIdentity.nickname} instead
+                    Join as a different guest
                   </button>
-                )}
-
-                {error && (
-                  <div
-                    id="join-error"
-                    role="alert"
-                    className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-                  >
-                    <AlertCircle
-                      className="mt-0.5 h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0 break-words">{error}</span>
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="join-nickname"
-                    className="text-sm font-medium"
-                  >
-                    Your Name (optional)
-                  </label>
-                  <Input
-                    id="join-nickname"
-                    placeholder="Guest"
-                    value={nickname}
-                    onChange={(event) => setNickname(event.target.value)}
-                    maxLength={50}
-                    autoComplete="nickname"
-                    enterKeyHint="go"
-                    className="h-12 text-base"
-                    disabled={loading}
-                  />
                 </div>
+              ) : (
+                <>
+                  {existingIdentity && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setJoinAsNew(false);
+                        setError("");
+                      }}
+                      className="min-h-10 w-full rounded-xl bg-primary/5 px-3 text-left text-xs font-semibold text-primary underline-offset-4 transition-colors hover:bg-primary/10 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Continue as {existingIdentity.nickname} instead
+                    </button>
+                  )}
 
-                <Button
-                  type="submit"
-                  className="h-12 w-full text-base"
-                  disabled={loading || !isComplete}
-                >
-                  {loading ? (
-                    <>
-                      <Loader2
-                        className="mr-2 h-4 w-4 animate-spin"
+                  {error && (
+                    <div
+                      id="join-error"
+                      role="alert"
+                      className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive"
+                    >
+                      <AlertCircle
+                        className="mt-0.5 h-4 w-4 shrink-0"
                         aria-hidden="true"
                       />
-                      Joining…
-                    </>
-                  ) : (
-                    <>
-                      <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-                      Join Room
-                    </>
+                      <span className="min-w-0 break-words">{error}</span>
+                    </div>
                   )}
-                </Button>
 
-                {!isComplete && fullCode.length > 0 && (
-                  <p className="text-center text-xs text-muted-foreground">
-                    Enter {6 - fullCode.length} more character
-                    {6 - fullCode.length === 1 ? "" : "s"}
-                  </p>
-                )}
-              </>
-            )}
-          </form>
-        </CardContent>
-      </Card>
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="join-nickname"
+                      className="text-sm font-semibold text-foreground"
+                    >
+                      Your Name{" "}
+                      <span className="font-normal text-muted-foreground">
+                        (optional)
+                      </span>
+                    </label>
+                    <Input
+                      id="join-nickname"
+                      placeholder="Guest"
+                      value={nickname}
+                      onChange={(event) => setNickname(event.target.value)}
+                      maxLength={50}
+                      autoComplete="nickname"
+                      enterKeyHint="go"
+                      className="h-12 text-base"
+                      disabled={loading}
+                    />
+                  </div>
+
+                  <Button
+                    type="submit"
+                    className="primary-gradient h-12 w-full border-0 text-base text-white shadow-glow hover:opacity-95 disabled:opacity-50 disabled:shadow-none"
+                    disabled={loading || !isComplete}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2
+                          className="mr-2 h-4 w-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                        Joining…
+                      </>
+                    ) : (
+                      <>
+                        <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Join Room
+                      </>
+                    )}
+                  </Button>
+
+                  {!isComplete && fullCode.length > 0 && (
+                    <p className="text-center text-xs text-muted-foreground">
+                      Enter {6 - fullCode.length} more character
+                      {6 - fullCode.length === 1 ? "" : "s"}
+                    </p>
+                  )}
+                </>
+              )}
+
+              <p className="text-center text-xs text-muted-foreground">
+                Need a new room instead?{" "}
+                <Link
+                  href="/create"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  Create one
+                </Link>
+              </p>
+            </form>
+          </CardContent>
+        </Card>
+      </main>
     </div>
   );
 }

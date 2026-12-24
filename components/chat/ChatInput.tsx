@@ -126,13 +126,11 @@ export function ChatInput({
       onCancelReply();
       return;
     }
-    if (
-      event.key === "Enter" &&
-      !event.shiftKey &&
-      !coarseRef.current &&
-      !event.nativeEvent.isComposing
-    ) {
+    if (event.key === "Enter" && !event.shiftKey && !coarseRef.current) {
       event.preventDefault();
+      if (event.nativeEvent.isComposing || event.keyCode === 229) {
+        return;
+      }
       submitText();
     }
   };
@@ -176,7 +174,7 @@ export function ChatInput({
       aria-label="Insert emoji"
       aria-haspopup="dialog"
       aria-expanded={emojiOpen}
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
     >
       <Smile className="h-5 w-5" aria-hidden="true" />
     </button>
@@ -192,14 +190,16 @@ export function ChatInput({
   );
 
   return (
-    <div className="shrink-0 border-t border-border bg-card px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-4">
+    <div className="shrink-0 bg-gradient-to-t from-background via-background/95 to-transparent px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2 sm:px-4">
       <div className="mx-auto w-full max-w-3xl">
         {replyTo && !isRecording && (
-          <div className="mb-1.5 flex min-w-0 items-center gap-2 rounded-xl border border-border bg-muted/60 px-2.5 py-1.5 text-xs">
+          <div className="mb-2 flex min-w-0 items-center gap-2.5 rounded-2xl border border-border/80 border-l-2 border-l-primary bg-card/95 px-3 py-1.5 text-xs shadow-sm backdrop-blur">
             <Reply className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <span className="font-medium">Replying to {replyTo.senderName}</span>
-              <span className="ml-1.5 text-muted-foreground">
+              <span className="font-semibold text-foreground">
+                Replying to {replyTo.senderName}
+              </span>
+              <span className="ml-1.5 truncate text-muted-foreground">
                 {replySnippet(replyTo)}
               </span>
             </div>
@@ -207,7 +207,7 @@ export function ChatInput({
               type="button"
               onClick={onCancelReply}
               aria-label="Cancel reply"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -217,16 +217,16 @@ export function ChatInput({
         {recorder.status === "error" && recorder.error && (
           <div
             role="alert"
-            className="mb-1.5 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            className="mb-2 flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive shadow-sm"
           >
-            <span className="min-w-0 flex-1">{recorder.error}</span>
+            <span className="min-w-0 flex-1 font-medium">{recorder.error}</span>
             <button
               type="button"
               onClick={() => {
                 recorder.cancel();
                 audioInputRef.current?.click();
               }}
-              className="min-h-9 shrink-0 rounded-lg border border-destructive/40 px-2.5 font-medium hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-8 shrink-0 rounded-lg border border-destructive/40 bg-card/70 px-2.5 font-semibold hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Choose audio file
             </button>
@@ -234,121 +234,126 @@ export function ChatInput({
               type="button"
               onClick={() => recorder.cancel()}
               aria-label="Dismiss recording error"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         )}
 
-        {isRecording ? (
-          <div className="flex min-w-0 items-center gap-2">
-            {recorder.status === "requesting" ? (
-              <>
-                <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-                  <span>Starting microphone…</span>
-                </div>
+        <div
+          className={cn(
+            "rounded-2xl border border-border/80 bg-card/95 p-1.5 shadow-elevated backdrop-blur-xl transition-all",
+            !disabled && "focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10"
+          )}
+        >
+          {isRecording ? (
+            <div className="flex min-w-0 items-center gap-2">
+              {recorder.status === "requesting" ? (
+                <>
+                  <div className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" />
+                    <span>Starting microphone…</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => recorder.cancel()}
+                    className="inline-flex h-10 items-center justify-center rounded-xl border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <VoiceRecorderBar
+                  elapsedMs={recorder.elapsedMs}
+                  onCancel={() => recorder.cancel()}
+                  onSend={() => void handleSendVoice()}
+                  maxMs={MAX_VOICE_DURATION_MS}
+                />
+              )}
+            </div>
+          ) : (
+            <div className="flex min-w-0 items-end gap-0.5 sm:gap-1">
+              <button
+                type="button"
+                onClick={() => setAttachOpen(true)}
+                disabled={disabled}
+                aria-label="Add attachment"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              >
+                <Plus className="h-5 w-5" aria-hidden="true" />
+              </button>
+
+              {isMobile ? (
+                <>
+                  {emojiButton}
+                  <Sheet open={emojiOpen} onOpenChange={setEmojiOpen}>
+                    <SheetContent side="bottom" className="h-[48dvh]">
+                      <SheetHeader>
+                        <SheetTitle>Emoji</SheetTitle>
+                        <SheetDescription className="sr-only">
+                          Pick an emoji to insert into your message
+                        </SheetDescription>
+                      </SheetHeader>
+                      <SheetBody className="p-2">{emojiPickerContent}</SheetBody>
+                    </SheetContent>
+                  </Sheet>
+                </>
+              ) : (
+                <PopoverPrimitive.Root open={emojiOpen} onOpenChange={setEmojiOpen}>
+                  <PopoverPrimitive.Trigger asChild>{emojiButton}</PopoverPrimitive.Trigger>
+                  <PopoverPrimitive.Portal>
+                    <PopoverPrimitive.Content
+                      side="top"
+                      align="start"
+                      sideOffset={12}
+                      className="z-50 w-[min(320px,90vw)] rounded-2xl border border-border/80 bg-popover p-2 text-popover-foreground shadow-elevated focus:outline-none"
+                    >
+                      {emojiPickerContent}
+                    </PopoverPrimitive.Content>
+                  </PopoverPrimitive.Portal>
+                </PopoverPrimitive.Root>
+              )}
+
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={text}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+                placeholder={disabled ? "Room expired" : "Type a message…"}
+                aria-label="Message"
+                maxLength={MAX_MESSAGE_LENGTH}
+                disabled={disabled}
+                enterKeyHint="send"
+                autoComplete="off"
+                className="min-h-10 max-h-32 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base leading-6 text-foreground placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:max-h-40 sm:text-sm"
+              />
+
+              {showMic ? (
                 <button
                   type="button"
-                  onClick={() => recorder.cancel()}
-                  className="inline-flex h-11 items-center justify-center rounded-xl border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => void recorder.start()}
+                  aria-label="Record voice message"
+                  className="primary-gradient inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-all hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
-                  Cancel
+                  <Mic className="h-[18px] w-[18px]" aria-hidden="true" />
                 </button>
-              </>
-            ) : (
-              <VoiceRecorderBar
-                elapsedMs={recorder.elapsedMs}
-                onCancel={() => recorder.cancel()}
-                onSend={() => void handleSendVoice()}
-                maxMs={MAX_VOICE_DURATION_MS}
-              />
-            )}
-          </div>
-        ) : (
-          <div className="flex min-w-0 items-end gap-1 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setAttachOpen(true)}
-              disabled={disabled}
-              aria-label="Add attachment"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-            >
-              <Plus className="h-5 w-5" aria-hidden="true" />
-            </button>
-
-            {isMobile ? (
-              <>
-                {emojiButton}
-                <Sheet open={emojiOpen} onOpenChange={setEmojiOpen}>
-                  <SheetContent side="bottom" className="h-[45dvh]">
-                    <SheetHeader>
-                      <SheetTitle>Emoji</SheetTitle>
-                      <SheetDescription className="sr-only">
-                        Pick an emoji to insert into your message
-                      </SheetDescription>
-                    </SheetHeader>
-                    <SheetBody className="p-2">{emojiPickerContent}</SheetBody>
-                  </SheetContent>
-                </Sheet>
-              </>
-            ) : (
-              <PopoverPrimitive.Root open={emojiOpen} onOpenChange={setEmojiOpen}>
-                <PopoverPrimitive.Trigger asChild>{emojiButton}</PopoverPrimitive.Trigger>
-                <PopoverPrimitive.Portal>
-                  <PopoverPrimitive.Content
-                    side="top"
-                    align="start"
-                    sideOffset={8}
-                    className="z-50 w-[min(320px,90vw)] rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-xl focus:outline-none"
-                  >
-                    {emojiPickerContent}
-                  </PopoverPrimitive.Content>
-                </PopoverPrimitive.Portal>
-              </PopoverPrimitive.Root>
-            )}
-
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              value={text}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              onPaste={handlePaste}
-              placeholder={disabled ? "Room expired" : "Type a message…"}
-              aria-label="Message"
-              maxLength={MAX_MESSAGE_LENGTH}
-              disabled={disabled}
-              enterKeyHint="send"
-              autoComplete="off"
-              className="min-h-11 max-h-32 min-w-0 flex-1 resize-none rounded-2xl border border-input bg-background px-3 py-2.5 text-base leading-6 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 sm:max-h-40 sm:text-sm"
-            />
-
-            {showMic ? (
-              <button
-                type="button"
-                onClick={() => void recorder.start()}
-                aria-label="Record voice message"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <Mic className="h-5 w-5" aria-hidden="true" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={submitText}
-                disabled={!hasText || disabled}
-                aria-label="Send message"
-                className={cn(
-                  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
-                )}
-              >
-                <Send className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        )}
+              ) : (
+                <button
+                  type="button"
+                  onClick={submitText}
+                  disabled={!hasText || disabled}
+                  aria-label="Send message"
+                  className="primary-gradient inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-all hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:opacity-60 disabled:shadow-none"
+                >
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
         <AttachSheet
           open={attachOpen}

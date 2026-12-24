@@ -45,7 +45,7 @@ function MenuRow({
     <DropdownMenuPrimitive.Item
       onSelect={onSelect}
       className={cn(
-        "flex min-h-11 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground",
+        "flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-xl px-3 text-sm font-medium outline-none transition-colors focus:bg-accent focus:text-accent-foreground",
         destructive && "text-destructive focus:bg-destructive/10 focus:text-destructive"
       )}
     >
@@ -82,7 +82,7 @@ export function ChatMenu({
         <DropdownMenuPrimitive.Trigger asChild>
           <button
             type="button"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-transparent text-muted-foreground transition-colors hover:border-border/70 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Room menu"
           >
             <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
@@ -91,41 +91,41 @@ export function ChatMenu({
         <DropdownMenuPrimitive.Portal>
           <DropdownMenuPrimitive.Content
             align="end"
-            sideOffset={6}
-            className="z-50 min-w-56 rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl focus:outline-none"
+            sideOffset={8}
+            className="z-50 min-w-56 rounded-2xl border border-border/80 bg-popover p-1.5 text-popover-foreground shadow-elevated focus:outline-none"
           >
             <MenuRow
-              icon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
+              icon={<UserPlus className="h-4 w-4 text-primary" aria-hidden="true" />}
               onSelect={onInvite}
             >
               Invite people
             </MenuRow>
             <MenuRow
-              icon={<FolderOpen className="h-4 w-4" aria-hidden="true" />}
+              icon={<FolderOpen className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
               onSelect={onOpenFiles}
             >
               <span className="flex items-center justify-between gap-3">
                 Shared files
                 {attachmentCount > 0 && (
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-primary">
                     {attachmentCount}
                   </span>
                 )}
               </span>
             </MenuRow>
             <MenuRow
-              icon={<Download className="h-4 w-4" aria-hidden="true" />}
+              icon={<Download className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
               onSelect={onExport}
             >
               Export chat
             </MenuRow>
             <MenuRow
-              icon={<Settings className="h-4 w-4" aria-hidden="true" />}
+              icon={<Settings className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
               onSelect={onSettings}
             >
               Settings
             </MenuRow>
-            <DropdownMenuPrimitive.Separator className="my-1 h-px bg-border" />
+            <DropdownMenuPrimitive.Separator className="my-1 h-px bg-border/80" />
             <MenuRow
               icon={<LogOut className="h-4 w-4" aria-hidden="true" />}
               onSelect={() => setLeaveOpen(true)}
@@ -138,7 +138,7 @@ export function ChatMenu({
       </DropdownMenuPrimitive.Root>
 
       <Dialog open={leaveOpen} onOpenChange={setLeaveOpen}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-2xl">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-3xl">
           <DialogHeader>
             <DialogTitle>Leave this room?</DialogTitle>
             <DialogDescription>

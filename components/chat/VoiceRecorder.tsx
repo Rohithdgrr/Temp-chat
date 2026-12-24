@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, Send, X } from "lucide-react";
+import { Send, X } from "lucide-react";
 
 function formatElapsed(ms: number): string {
   const total = Math.floor(ms / 1000);
@@ -27,30 +27,44 @@ export function VoiceRecorderBar({
   const remaining = Math.max(0, maxMs - elapsedMs);
   const remainingSeconds = Math.ceil(remaining / 1000);
   return (
-    <div className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-2 py-1">
+    <div className="flex min-h-10 w-full items-center gap-2 rounded-xl bg-destructive/10 px-1.5 py-0.5">
       <button
         type="button"
         onClick={onCancel}
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label="Cancel recording"
       >
-        <X className="h-5 w-5" />
+        <X className="h-4 w-4" />
       </button>
-      <span className="motion-safe:animate-pulse h-2.5 w-2.5 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
-      <span className="tabular-nums text-sm font-medium" aria-live="off">
+
+      <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+        <span className="motion-safe:animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75" />
+        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" />
+      </span>
+
+      <span className="font-mono text-sm font-bold tabular-nums text-foreground" aria-live="off">
         {formatElapsed(elapsedMs)}
       </span>
-      <span className="hidden text-xs text-muted-foreground xs:inline sm:inline">
+
+      <div className="flex h-5 flex-1 items-center gap-0.5 px-2" aria-hidden="true">
+        {[0, 0.15, 0.3, 0.1, 0.45, 0.25, 0.05, 0.35].map((delay, idx) => (
+          <span
+            key={idx}
+            className="motion-safe:animate-eq-bar h-full w-1 rounded-full bg-destructive/65"
+            style={{ animationDelay: `${delay}s` }}
+          />
+        ))}
+      </div>
+
+      <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
         {remainingSeconds <= 30 ? `${remainingSeconds}s left` : "Recording…"}
       </span>
-      <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-        <Mic className="h-4 w-4" aria-hidden="true" />
-      </span>
+
       <button
         type="button"
         onClick={onSend}
         disabled={sending}
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="primary-gradient inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label="Send voice message"
       >
         <Send className="h-4 w-4" />

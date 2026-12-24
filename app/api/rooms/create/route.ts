@@ -34,7 +34,7 @@ export async function POST(request: Request) {
           SELECT id, ${nickname}, now() FROM new_room
           RETURNING id, nickname
         )
-        SELECT r.code, r.expires_at, r.max_users, u.id AS user_id, u.nickname
+        SELECT r.code, to_char(r.expires_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS expires_at, r.max_users, u.id AS user_id, u.nickname
         FROM new_room r CROSS JOIN new_user u
       `);
       const rows = ((result as unknown as { rows?: CreateRow[] }).rows ?? []) as CreateRow[];

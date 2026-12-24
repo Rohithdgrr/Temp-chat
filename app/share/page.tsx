@@ -7,30 +7,36 @@ import {
   useState,
   type DragEvent,
 } from "react";
-import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
   AlertCircle,
   Check,
   Clipboard,
+  Clock,
   Download,
   File as FileIcon,
+  FileArchive,
   FileCode,
   FileText,
   Image as ImageIcon,
   Link2,
   Loader2,
+  Lock,
   MessageCircle,
   Music,
+  Plus,
   QrCode,
+  RotateCcw,
   Send,
   Share2,
+  Trash2,
   Upload,
   UploadCloud,
   Video,
   X,
 } from "lucide-react";
 import { FilePreview } from "@/components/file-preview";
+import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -87,6 +93,15 @@ interface ShareReadyFile {
 
 type UploadStatus = "idle" | "uploading" | "finalizing" | "success" | "error";
 
+const FILE_TYPE_CHIPS = [
+  { label: "Images", icon: ImageIcon },
+  { label: "Video", icon: Video },
+  { label: "Audio", icon: Music },
+  { label: "Docs", icon: FileText },
+  { label: "Code", icon: FileCode },
+  { label: "Archives", icon: FileArchive },
+];
+
 function formatExpiry(iso: string): string {
   const date = new Date(iso);
   if (!Number.isFinite(date.getTime())) return "in 7 days";
@@ -111,23 +126,59 @@ function uploadErrorMessage(error: unknown): string {
   return "Upload failed. Please try again.";
 }
 
-function iconForFile(name: string, mime: string) {
+function fileVisual(name: string, mime: string) {
   const kind = classifyMime(mime, name);
-  if (kind === "image") return <ImageIcon className="h-8 w-8" aria-hidden="true" />;
-  if (kind === "video") return <Video className="h-8 w-8" aria-hidden="true" />;
-  if (kind === "audio") return <Music className="h-8 w-8" aria-hidden="true" />;
+  if (kind === "image") {
+    return {
+      icon: <ImageIcon className="h-7 w-7" aria-hidden="true" />,
+      tint: "bg-sky-500/10 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300",
+    };
+  }
+  if (kind === "video") {
+    return {
+      icon: <Video className="h-7 w-7" aria-hidden="true" />,
+      tint: "bg-violet-500/10 text-violet-600 dark:bg-violet-400/15 dark:text-violet-300",
+    };
+  }
+  if (kind === "audio") {
+    return {
+      icon: <Music className="h-7 w-7" aria-hidden="true" />,
+      tint: "bg-pink-500/10 text-pink-600 dark:bg-pink-400/15 dark:text-pink-300",
+    };
+  }
   const ext = getExtension(name);
-  if (["pdf", "txt", "md", "doc", "docx"].includes(ext)) {
-    return <FileText className="h-8 w-8" aria-hidden="true" />;
+  if (["zip", "rar", "7z", "tar", "gz"].includes(ext)) {
+    return {
+      icon: <FileArchive className="h-7 w-7" aria-hidden="true" />,
+      tint: "bg-amber-500/10 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300",
+    };
+  }
+  if (ext === "pdf") {
+    return {
+      icon: <FileText className="h-7 w-7" aria-hidden="true" />,
+      tint: "bg-rose-500/10 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300",
+    };
+  }
+  if (["txt", "md", "doc", "docx"].includes(ext)) {
+    return {
+      icon: <FileText className="h-7 w-7" aria-hidden="true" />,
+      tint: "bg-blue-500/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300",
+    };
   }
   if (
     ["js", "ts", "tsx", "jsx", "py", "go", "rs", "html", "css", "json", "sh"].includes(
       ext
     )
   ) {
-    return <FileCode className="h-8 w-8" aria-hidden="true" />;
+    return {
+      icon: <FileCode className="h-7 w-7" aria-hidden="true" />,
+      tint: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300",
+    };
   }
-  return <FileIcon className="h-8 w-8" aria-hidden="true" />;
+  return {
+    icon: <FileIcon className="h-7 w-7" aria-hidden="true" />,
+    tint: "bg-primary/10 text-primary",
+  };
 }
 
 export default function SharePage() {
@@ -139,6 +190,7 @@ export default function SharePage() {
   const [copied, setCopied] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [origin, setOrigin] = useState("");
 
@@ -248,7 +300,31 @@ export default function SharePage() {
     setPreviewOpen(false);
     setQrOpen(false);
     setCopied(false);
+    setRemoving(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const removeUploadedFile = async () => {
+    if (!result || removing) return;
+    setRemoving(true);
+    try {
+      const response = await fetch(
+        `/api/share/files/${encodeURIComponent(result.id)}`,
+        { method: "DELETE" }
+      );
+      if (!response.ok && response.status !== 404) {
+        throw new Error("Could not remove file");
+      }
+      resetUpload();
+      toast({ title: "File removed", variant: "success" });
+    } catch {
+      toast({
+        title: "Failed to remove file",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+      setRemoving(false);
+    }
   };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -291,7 +367,7 @@ export default function SharePage() {
     Boolean(result) &&
     isInlineSafeMime(result?.mime ?? "") &&
     (result?.mime ?? "").toLowerCase().startsWith("image/");
-  const busy = status === "uploading" || status === "finalizing";
+  const visual = result ? fileVisual(result.name, result.mime) : null;
 
   const copyLink = async () => {
     if (!shareUrl) return;
@@ -355,39 +431,51 @@ export default function SharePage() {
   };
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
-          >
-            <UploadCloud className="h-5 w-5 text-primary" aria-hidden="true" />
-            TempShare
-          </Link>
-          <Link
-            href="/create"
-            className="text-sm font-medium text-primary hover:underline"
-          >
-            Start a chat
-          </Link>
-        </div>
-      </header>
+    <div className="relative min-h-dvh bg-background text-foreground">
+      <div
+        className="bg-hero-glow pointer-events-none fixed inset-0 opacity-85"
+        aria-hidden="true"
+      />
+      <div
+        className="bg-dot-pattern pointer-events-none fixed inset-0 opacity-50 [mask-image:radial-gradient(ellipse_75%_55%_at_50%_15%,#000_25%,transparent_100%)]"
+        aria-hidden="true"
+      />
+
+      <SiteHeader variant="share" />
 
       <main
-        className="mx-auto w-full max-w-2xl px-4 py-6 sm:py-10"
+        className="relative z-10 mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10"
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-bold sm:text-3xl">
-            Share files without an account
+        <div className="mb-6 text-center sm:mb-7">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-card/80 px-3 py-1 text-xs font-semibold text-primary shadow-sm backdrop-blur">
+            <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+            Private Temporary Links
+          </span>
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Share files{" "}
+            <span className="text-gradient">without an account</span>
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
             Any file type up to {formatBytes(MAX_FILE_SIZE)}. Links expire
             automatically after {SHARE_EXPIRY_DAYS} days.
           </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+              Private R2 storage
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+              {SHARE_EXPIRY_DAYS}-day auto-expiry
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <QrCode className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              Instant QR code
+            </span>
+          </div>
         </div>
 
         <input
@@ -400,51 +488,74 @@ export default function SharePage() {
 
         {(status === "idle" || status === "error") && (
           <div
+            onClick={() => fileInputRef.current?.click()}
+            role="presentation"
             className={cn(
-              "rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center transition-colors sm:p-12",
-              isDragging && "border-primary bg-primary/5"
+              "group relative cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed border-border/90 bg-card/90 p-7 text-center shadow-elevated backdrop-blur transition-all duration-200 hover:border-primary/50 hover:bg-card sm:p-12",
+              isDragging &&
+                "scale-[1.01] border-primary bg-primary/5 ring-4 ring-primary/15"
             )}
           >
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <div
+              className={cn(
+                "primary-gradient mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl text-white shadow-glow transition-transform duration-200 group-hover:scale-105",
+                isDragging && "scale-110"
+              )}
+            >
               <Upload className="h-8 w-8" aria-hidden="true" />
             </div>
-            <p className="text-lg font-semibold">
-              {isDragging ? "Drop to upload" : "Choose a file to share"}
+            <p className="text-lg font-bold tracking-tight sm:text-xl">
+              {isDragging ? "Drop your file to upload" : "Choose a file to share"}
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Tap to browse, or drag and drop a file here
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Click anywhere here or drag and drop a file to get a private link
             </p>
             <Button
               type="button"
-              className="mt-5 h-12 w-full text-base sm:w-auto sm:px-8"
-              onClick={() => fileInputRef.current?.click()}
+              size="lg"
+              className="primary-gradient mt-6 h-12 w-full border-0 text-base text-white shadow-glow hover:opacity-95 sm:w-auto sm:px-8"
+              onClick={(event) => {
+                event.stopPropagation();
+                fileInputRef.current?.click();
+              }}
             >
               <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
               Select file
             </Button>
-            <p className="mt-4 text-xs text-muted-foreground">
-              Max {formatBytes(MAX_FILE_SIZE)} · files stay private on
-              Cloudflare R2
-            </p>
+
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-1.5">
+              {FILE_TYPE_CHIPS.map(({ label, icon: Icon }) => (
+                <span
+                  key={label}
+                  className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+                >
+                  <Icon className="h-3 w-3" aria-hidden="true" />
+                  {label}
+                </span>
+              ))}
+            </div>
           </div>
         )}
 
         {(status === "uploading" || status === "finalizing") && (
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          <div className="overflow-hidden rounded-3xl border border-border/80 bg-card/95 p-6 shadow-elevated backdrop-blur sm:p-7">
+            <div className="flex items-center gap-3.5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">
+                <p className="truncate text-sm font-bold text-foreground sm:text-base">
                   {lastFileRef.current?.name ?? "Uploading file"}
                 </p>
                 <p className="text-xs text-muted-foreground" aria-live="polite">
                   {status === "finalizing"
-                    ? "Finalizing upload…"
-                    : `Uploading… ${progress}%`}
+                    ? "Finalizing secure share link…"
+                    : `Uploading directly to private storage…`}
                 </p>
               </div>
+              <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-primary">
+                {progress}%
+              </span>
             </div>
             <div
               role="progressbar"
@@ -452,18 +563,25 @@ export default function SharePage() {
               aria-valuemax={100}
               aria-valuenow={progress}
               aria-label="Upload progress"
-              className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-muted"
+              className="relative mt-5 h-3 w-full overflow-hidden rounded-full bg-muted"
             >
               <div
-                className="h-full rounded-full bg-primary transition-all"
+                className="primary-gradient relative h-full overflow-hidden rounded-full transition-[width] duration-200"
                 style={{ width: `${progress}%` }}
-              />
+              >
+                <div className="motion-safe:animate-shimmer absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+              </div>
             </div>
-            <div className="mt-4 flex justify-end">
+            <div className="mt-5 flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">
+                {lastFileRef.current
+                  ? formatBytes(lastFileRef.current.size)
+                  : ""}
+              </span>
               <Button
                 type="button"
                 variant="outline"
-                className="h-11"
+                className="h-10"
                 onClick={cancelUpload}
               >
                 <X className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -476,14 +594,14 @@ export default function SharePage() {
         {status === "error" && error && (
           <div
             role="alert"
-            className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4"
+            className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 shadow-sm"
           >
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
                 <AlertCircle className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="break-words text-sm font-medium text-destructive">
+                <p className="break-words text-sm font-semibold text-destructive">
                   {error}
                 </p>
                 {lastFileRef.current && (
@@ -491,15 +609,16 @@ export default function SharePage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-11"
+                      className="h-10 bg-card"
                       onClick={handleRetry}
                     >
+                      <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                       Try again
                     </Button>
                     <Button
                       type="button"
                       variant="ghost"
-                      className="h-11"
+                      className="h-10"
                       onClick={resetUpload}
                     >
                       Choose another file
@@ -512,13 +631,15 @@ export default function SharePage() {
         )}
 
         {status === "success" && result && (
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
-            <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <div className="overflow-hidden rounded-3xl border border-border/80 bg-card/95 p-5 shadow-elevated backdrop-blur sm:p-7">
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:bg-emerald-400/20 dark:text-emerald-300">
                 <Check className="h-6 w-6" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-base font-semibold">Upload complete</h2>
+                <h2 className="text-lg font-bold tracking-tight">
+                  Ready to share
+                </h2>
                 <p className="text-xs text-muted-foreground">
                   Link expires {formatExpiry(result.expiresAt)}
                 </p>
@@ -527,7 +648,7 @@ export default function SharePage() {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-11 w-11 shrink-0"
+                className="h-10 w-10 shrink-0 rounded-full"
                 onClick={resetUpload}
                 aria-label="Upload another file"
               >
@@ -539,31 +660,36 @@ export default function SharePage() {
               <button
                 type="button"
                 onClick={() => setPreviewOpen(true)}
-                className="mt-4 block w-full overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group relative mt-5 block w-full overflow-hidden rounded-2xl border border-border/70 bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label={`Preview ${result.name}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewPath}
                   alt={result.name}
-                  className="mx-auto max-h-64 w-auto object-contain"
+                  className="mx-auto max-h-64 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
                 />
               </button>
             )}
 
-            {!isImage && (
-              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted/40 p-3">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-background text-primary">
-                  {iconForFile(result.name, result.mime)}
+            {!isImage && visual && (
+              <div className="mt-5 flex flex-wrap items-center gap-3.5 rounded-2xl border border-border/80 bg-muted/40 p-3.5">
+                <span
+                  className={cn(
+                    "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl",
+                    visual.tint
+                  )}
+                >
+                  {visual.icon}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p
-                    className="truncate text-sm font-medium"
+                    className="truncate text-sm font-bold text-foreground"
                     title={result.name}
                   >
                     {result.name}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {formatBytes(result.size)}
                     {result.mime ? ` · ${result.mime}` : ""}
                   </p>
@@ -572,7 +698,7 @@ export default function SharePage() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 shrink-0"
+                    className="h-10 shrink-0 bg-card"
                     onClick={() => setPreviewOpen(true)}
                   >
                     Preview
@@ -585,7 +711,7 @@ export default function SharePage() {
               <Button
                 type="button"
                 variant="outline"
-                className="mt-4 h-11 w-full"
+                className="mt-3 h-10 w-full"
                 onClick={() => setPreviewOpen(true)}
               >
                 Open full preview
@@ -593,28 +719,37 @@ export default function SharePage() {
             )}
 
             <div className="mt-5">
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <label
+                htmlFor="share-link-display"
+                className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"
+              >
                 <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Share link
+                Private share link
               </label>
-              <div className="break-all rounded-xl border border-border bg-muted/50 p-3 font-mono text-xs">
-                {shareUrl}
+              <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/45 p-1.5 pl-3.5">
+                <span
+                  id="share-link-display"
+                  className="min-w-0 flex-1 select-all truncate font-mono text-xs text-foreground sm:text-[13px]"
+                >
+                  {shareUrl}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="primary-gradient h-9 shrink-0 rounded-xl border-0 px-3.5 text-white shadow-sm hover:opacity-95"
+                  onClick={() => void copyLink()}
+                >
+                  {copied ? (
+                    <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Clipboard className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {copied ? "Copied" : "Copy link"}
+                </Button>
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Button
-                type="button"
-                className="h-11"
-                onClick={() => void copyLink()}
-              >
-                {copied ? (
-                  <Check className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Clipboard className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                )}
-                {copied ? "Copied" : "Copy link"}
-              </Button>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
               <Button asChild variant="outline" className="h-11">
                 <a href={`/s/${result.id}`}>
                   <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -633,11 +768,11 @@ export default function SharePage() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-11"
+                className="col-span-2 h-11 sm:col-span-1"
                 onClick={() => void nativeShare()}
               >
                 <Share2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                {canNativeShare ? "Share" : "Copy"}
+                {canNativeShare ? "Share" : "Copy again"}
               </Button>
             </div>
 
@@ -648,7 +783,7 @@ export default function SharePage() {
                 className="h-11"
                 onClick={shareOnWhatsApp}
               >
-                <MessageCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                <MessageCircle className="mr-1.5 h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 WhatsApp
               </Button>
               <Button
@@ -657,21 +792,83 @@ export default function SharePage() {
                 className="h-11"
                 onClick={shareOnTelegram}
               >
-                <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                <Send className="mr-1.5 h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
                 Telegram
               </Button>
+            </div>
+
+            <div className="mt-5 border-t border-border/70 pt-4">
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={removing}
+                >
+                  <Plus className="mr-1.5 h-4 w-4 text-primary" aria-hidden="true" />
+                  Add file
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => void removeUploadedFile()}
+                  disabled={removing}
+                >
+                  {removing ? (
+                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  )}
+                  {removing ? "Removing…" : "Remove file"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-10 text-sm font-medium text-muted-foreground hover:text-foreground"
+                  onClick={resetUpload}
+                  disabled={removing}
+                >
+                  <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Share another file
+                </Button>
+              </div>
+
+              {shareUrl && (
+                <div className="mt-5 flex flex-col items-center gap-2.5 rounded-2xl border border-border/80 bg-muted/35 p-5">
+                  <div className="rounded-2xl border border-border/80 bg-white p-3 shadow-sm">
+                    <QRCodeSVG
+                      value={shareUrl}
+                      size={180}
+                      level="M"
+                      includeMargin
+                      bgColor="#ffffff"
+                      fgColor="#0f172a"
+                    />
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xs font-semibold text-foreground">
+                      Scan to download
+                    </p>
+                    <p className="mt-0.5 max-w-xs truncate text-[11px] text-muted-foreground">
+                      {result.name}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
 
-        <p className="mt-6 text-center text-xs text-muted-foreground">
+        <p className="mt-7 text-center text-xs text-muted-foreground">
           Files are stored privately, never indexed, and deleted automatically
           after {SHARE_EXPIRY_DAYS} days.
         </p>
       </main>
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl p-3 sm:p-4">
+        <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl p-4 sm:p-5">
           <DialogHeader className="pr-9">
             <DialogTitle className="truncate text-base">
               {result?.name}
@@ -693,7 +890,7 @@ export default function SharePage() {
       </Dialog>
 
       <Dialog open={qrOpen} onOpenChange={setQrOpen}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-xs rounded-2xl">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-xs rounded-3xl">
           <DialogHeader>
             <DialogTitle className="text-center">Scan to download</DialogTitle>
             <DialogDescription className="truncate text-center">
@@ -701,7 +898,7 @@ export default function SharePage() {
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-center py-2">
-            <div className="rounded-2xl border border-border bg-white p-3">
+            <div className="rounded-2xl border border-border bg-white p-3.5 shadow-sm">
               {shareUrl && (
                 <QRCodeSVG
                   value={shareUrl}
@@ -709,7 +906,7 @@ export default function SharePage() {
                   level="M"
                   includeMargin
                   bgColor="#ffffff"
-                  fgColor="#111827"
+                  fgColor="#0f172a"
                 />
               )}
             </div>

@@ -46,7 +46,7 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
   const mobileHidden = visible.length - mobileVisible.length;
 
   return (
-    <div className="border-t border-border bg-card px-2 py-2 sm:px-4">
+    <div className="shrink-0 px-2 pb-1 pt-2 sm:px-4">
       <div className="mx-auto max-h-[30dvh] w-full max-w-3xl space-y-1.5 overflow-y-auto">
         {visible.map((item) => {
           const showOnMobile = mobileExpanded || mobileVisible.includes(item);
@@ -55,19 +55,20 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
             <div
               key={item.clientId}
               className={cn(
-                "min-w-0 rounded-xl border border-border bg-background p-2",
+                "min-w-0 rounded-2xl border border-border/80 bg-card/95 p-2.5 shadow-sm backdrop-blur",
+                item.status === "error" && "border-destructive/35 bg-destructive/5",
                 !showOnMobile && "hidden sm:block"
               )}
             >
-              <div className="flex min-w-0 items-center gap-2">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
                   {item.previewUrl && item.kind === "image" ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.previewUrl} alt="" className="h-full w-full object-cover" />
                   ) : item.kind === "audio" || item.requestType === "voice" ? (
-                    <Music className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                    <Music className="h-5 w-5 text-primary" aria-hidden="true" />
                   ) : (
-                    <span className="text-[10px] font-semibold uppercase text-muted-foreground">
+                    <span className="font-mono text-[10px] font-bold uppercase text-muted-foreground">
                       {(item.name.split(".").pop() || "file").slice(0, 4)}
                     </span>
                   )}
@@ -79,17 +80,17 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
                     ) : item.status === "finalizing" ? (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" />
                     ) : null}
-                    <span className="truncate text-xs font-medium" title={item.name}>
+                    <span className="truncate text-xs font-semibold text-foreground" title={item.name}>
                       {item.name}
                     </span>
-                    <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">
+                    <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">
                       {formatBytes(item.size)}
                     </span>
                   </div>
                   <div
                     className={cn(
-                      "mt-1 flex min-w-0 items-center gap-2 text-[11px]",
-                      item.status === "error" ? "text-destructive" : "text-muted-foreground"
+                      "mt-1.5 flex min-w-0 items-center gap-2 text-[11px]",
+                      item.status === "error" ? "font-medium text-destructive" : "text-muted-foreground"
                     )}
                   >
                     {active && item.status !== "queued" && item.status !== "requesting" ? (
@@ -99,12 +100,14 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
                         aria-valuemax={100}
                         aria-valuenow={item.progress}
                         aria-label={`Upload progress for ${item.name}`}
-                        className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-muted sm:w-32"
+                        className="relative h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-muted sm:w-36"
                       >
                         <div
-                          className="h-full rounded-full bg-primary transition-[width]"
+                          className="primary-gradient relative h-full overflow-hidden rounded-full transition-[width]"
                           style={{ width: `${item.progress}%` }}
-                        />
+                        >
+                          <div className="motion-safe:animate-shimmer absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+                        </div>
                       </div>
                     ) : item.status === "finalizing" ? (
                       <CheckCircle2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -119,7 +122,7 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
                     <button
                       type="button"
                       onClick={() => onCancel(item.clientId)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       aria-label={`Cancel upload of ${item.name}`}
                     >
                       <X className="h-4 w-4" />
@@ -130,7 +133,7 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
                       <button
                         type="button"
                         onClick={() => onRetry(item.clientId)}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         aria-label={`Retry upload of ${item.name}`}
                       >
                         <RotateCcw className="h-4 w-4" />
@@ -138,7 +141,7 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
                       <button
                         type="button"
                         onClick={() => onDismiss(item.clientId)}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         aria-label={`Dismiss ${item.name}`}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -154,7 +157,7 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="hidden min-h-9 w-full rounded-lg text-xs font-medium text-primary hover:bg-accent sm:block"
+            className="hidden min-h-9 w-full rounded-xl border border-border/70 bg-card/80 text-xs font-semibold text-primary hover:bg-accent sm:block"
           >
             Show {hiddenCount} more
           </button>
@@ -163,7 +166,7 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
           <button
             type="button"
             onClick={() => setExpanded(false)}
-            className="hidden min-h-9 w-full rounded-lg text-xs font-medium text-muted-foreground hover:bg-accent sm:block"
+            className="hidden min-h-9 w-full rounded-xl text-xs font-medium text-muted-foreground hover:bg-accent sm:block"
           >
             Show fewer
           </button>
@@ -172,7 +175,7 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
           <button
             type="button"
             onClick={() => setMobileExpanded(true)}
-            className="min-h-9 w-full rounded-lg text-xs font-medium text-primary hover:bg-accent sm:hidden"
+            className="min-h-9 w-full rounded-xl border border-border/70 bg-card/80 text-xs font-semibold text-primary hover:bg-accent sm:hidden"
           >
             {mobileHidden} more
           </button>
@@ -181,7 +184,7 @@ export function UploadQueue({ items, onCancel, onRetry, onDismiss }: UploadQueue
           <button
             type="button"
             onClick={() => setMobileExpanded(false)}
-            className="min-h-9 w-full rounded-lg text-xs font-medium text-muted-foreground hover:bg-accent sm:hidden"
+            className="min-h-9 w-full rounded-xl text-xs font-medium text-muted-foreground hover:bg-accent sm:hidden"
           >
             Show fewer
           </button>

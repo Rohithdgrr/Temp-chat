@@ -4,7 +4,9 @@ import { memo, useState } from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import {
+  Check,
   Copy,
+  Eye,
   Loader2,
   MoreHorizontal,
   Pin,
@@ -26,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
+import { getSenderPalette } from "@/lib/client/avatar";
 import { cn } from "@/lib/utils";
 import type { MessageDTO } from "@/types/message";
 
@@ -102,14 +105,15 @@ export const MessageBubble = memo(function MessageBubble({
 
   if (message.type === "system") {
     return (
-      <div className="flex justify-center py-1.5">
-        <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+      <div className="flex justify-center py-2">
+        <span className="rounded-full border border-border/60 bg-muted/75 px-3 py-1 text-[11px] font-medium text-muted-foreground">
           {message.content}
         </span>
       </div>
     );
   }
 
+  const palette = getSenderPalette(message.senderName || message.userId || "?");
   const reactions = Object.entries(message.reactions ?? {}).filter(
     ([, bucket]) => bucket && bucket.count > 0
   );
@@ -119,8 +123,8 @@ export const MessageBubble = memo(function MessageBubble({
   const needsReveal =
     message.isBlurred && !revealed && message.maxViews > 0 && message.viewCount < message.maxViews;
   const replyClass = isOwn
-    ? "border-primary-foreground/25 bg-primary-foreground/10 text-primary-foreground"
-    : "border-border bg-muted text-muted-foreground";
+    ? "border-l-white/80 bg-white/15 text-white hover:bg-white/20"
+    : "border-l-primary bg-muted/70 text-muted-foreground hover:bg-muted";
 
   const copyText = async () => {
     try {
@@ -152,7 +156,7 @@ export const MessageBubble = memo(function MessageBubble({
       <PopoverPrimitive.Content
         align={isOwn ? "end" : "start"}
         sideOffset={6}
-        className="z-50 w-[min(320px,90vw)] rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-xl focus:outline-none"
+        className="z-50 w-[min(320px,90vw)] rounded-2xl border border-border/80 bg-popover p-2 text-popover-foreground shadow-elevated focus:outline-none"
       >
         <EmojiPicker onPick={handleReact} height={300} />
       </PopoverPrimitive.Content>
@@ -168,10 +172,11 @@ export const MessageBubble = memo(function MessageBubble({
             setRevealed(true);
             onReveal(message);
           }}
-          className="flex min-h-11 items-center gap-2 rounded-lg border border-current/25 px-3 py-2 text-sm font-medium"
+          className="flex min-h-11 items-center gap-2 rounded-xl border border-current/25 bg-current/5 px-3.5 py-2 text-sm font-semibold transition-colors hover:bg-current/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Tap to reveal
-          <span className="text-xs opacity-80">
+          <Eye className="h-4 w-4 opacity-90" aria-hidden="true" />
+          <span>Tap to reveal</span>
+          <span className="text-xs font-normal opacity-80">
             · {Math.max(0, message.maxViews - message.viewCount)} view
             {message.maxViews - message.viewCount === 1 ? "" : "s"} left
           </span>
@@ -187,13 +192,13 @@ export const MessageBubble = memo(function MessageBubble({
           </div>
         )}
         {showCaption && (
-          <div className="mt-1.5 min-w-0">
+          <div className="mt-2 min-w-0">
             <MarkdownContent content={captionText} />
           </div>
         )}
         {!attachment && captionText && <MarkdownContent content={captionText} />}
         {message.pollOptions && message.pollOptions.length > 0 && (
-          <div className="mt-1.5 space-y-1.5">
+          <div className="mt-2 space-y-1.5">
             {message.pollOptions.map((option) => {
               const total = message.pollOptions!.reduce((sum, item) => sum + item.votes, 0);
               const pct = total > 0 ? Math.round((option.votes / total) * 100) : 0;
@@ -205,19 +210,24 @@ export const MessageBubble = memo(function MessageBubble({
                   type="button"
                   onClick={() => onVote(message, option.id)}
                   className={cn(
-                    "relative block min-h-10 w-full overflow-hidden rounded-lg border px-2.5 py-2 text-left text-xs transition-colors",
-                    voted ? "border-current font-semibold" : "border-current/25"
+                    "relative block min-h-10 w-full overflow-hidden rounded-xl border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    voted
+                      ? "border-current/70 font-semibold"
+                      : "border-current/25 hover:border-current/45"
                   )}
                   aria-pressed={voted}
                 >
                   <span
-                    className="absolute inset-y-0 left-0 bg-current/10"
+                    className="absolute inset-y-0 left-0 bg-current/15 transition-[width] duration-300"
                     style={{ width: `${pct}%` }}
                     aria-hidden="true"
                   />
                   <span className="relative flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate">{option.text}</span>
-                    <span className="shrink-0 tabular-nums">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      {voted && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                      <span className="truncate">{option.text}</span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums opacity-90">
                       {option.votes} · {pct}%
                     </span>
                   </span>
@@ -234,16 +244,19 @@ export const MessageBubble = memo(function MessageBubble({
     <DropdownMenuPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
       <div
         className={cn(
-          "group flex w-full gap-2",
+          "group flex w-full gap-2.5",
           isOwn ? "justify-end" : "justify-start",
-          showMeta ? "pt-3" : compact ? "pt-0.5" : "pt-1"
+          showMeta ? "pt-3.5" : compact ? "pt-0.5" : "pt-1.5"
         )}
         data-message-id={message.id}
       >
         {!isOwn &&
           (showAvatar ? (
             <div
-              className="mt-4 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground"
+              className={cn(
+                "mt-5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold shadow-sm",
+                palette.avatar
+              )}
               aria-hidden="true"
             >
               {initials(message.senderName)}
@@ -253,23 +266,28 @@ export const MessageBubble = memo(function MessageBubble({
           ))}
         <div
           className={cn(
-            "flex min-w-0 max-w-[85%] flex-col sm:max-w-[70%]",
+            "flex min-w-0 max-w-[85%] flex-col sm:max-w-[72%]",
             isOwn ? "items-end" : "items-start"
           )}
         >
           {showMeta && !isOwn && (
-            <div className="mb-0.5 truncate px-1 text-xs font-medium text-muted-foreground">
+            <div
+              className={cn(
+                "mb-1 truncate px-1 text-xs font-semibold",
+                palette.name
+              )}
+            >
               {message.senderName}
             </div>
           )}
           <div className="relative min-w-0 max-w-full">
             <div
               className={cn(
-                "relative min-w-0 max-w-full rounded-2xl px-3 py-2 text-sm",
+                "relative min-w-0 max-w-full rounded-2xl px-3.5 py-2.5 text-sm shadow-sm",
                 isOwn
-                  ? "rounded-br-md bg-primary text-primary-foreground"
-                  : "rounded-bl-md border border-border bg-card text-card-foreground",
-                message.isPinned && "ring-1 ring-primary/50"
+                  ? "primary-gradient rounded-br-md text-white"
+                  : "rounded-bl-md border border-border/80 bg-card text-card-foreground",
+                message.isPinned && "ring-2 ring-primary/40"
               )}
             >
               {message.replyToId && (
@@ -277,14 +295,14 @@ export const MessageBubble = memo(function MessageBubble({
                   type="button"
                   onClick={() => onJumpToMessage(message.replyToId as string)}
                   className={cn(
-                    "mb-1.5 flex w-full min-w-0 flex-col rounded-lg border px-2 py-1 text-left text-xs",
+                    "mb-2 flex w-full min-w-0 flex-col rounded-lg border-l-2 px-2.5 py-1.5 text-left text-xs transition-colors",
                     replyClass
                   )}
                 >
-                  <span className="truncate font-medium">
+                  <span className="truncate font-semibold">
                     {message.replyTo ? message.replyTo.senderName : "Original message"}
                   </span>
-                  <span className="truncate opacity-80">
+                  <span className="truncate opacity-85">
                     {message.replyTo
                       ? replyPreview(message.replyTo as MessageDTO)
                       : "Original message unavailable"}
@@ -296,7 +314,7 @@ export const MessageBubble = memo(function MessageBubble({
 
             <div
               className={cn(
-                "absolute top-0 hidden -translate-y-1/2 items-center gap-0.5 rounded-full border border-border bg-card p-0.5 text-foreground shadow-sm group-focus-within:opacity-100 group-hover:opacity-100 sm:flex sm:opacity-0",
+                "absolute top-0 hidden -translate-y-1/2 items-center gap-0.5 rounded-full border border-border/80 bg-card/95 p-0.5 text-foreground shadow-soft backdrop-blur transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 sm:flex sm:opacity-0",
                 isOwn ? "right-2" : "left-2"
               )}
             >
@@ -305,8 +323,9 @@ export const MessageBubble = memo(function MessageBubble({
                 onClick={() => onReply(message)}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Reply to message"
+                title="Reply"
               >
-                <Reply className="h-4 w-4" />
+                <Reply className="h-3.5 w-3.5" />
               </button>
               {reactions.length === 0 && (
                 <PopoverPrimitive.Root open={reactPickerOpen} onOpenChange={setReactPickerOpen}>
@@ -315,8 +334,9 @@ export const MessageBubble = memo(function MessageBubble({
                       type="button"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       aria-label="Add reaction"
+                      title="React"
                     >
-                      <SmilePlus className="h-4 w-4" />
+                      <SmilePlus className="h-3.5 w-3.5" />
                     </button>
                   </PopoverPrimitive.Trigger>
                   {renderPicker()}
@@ -327,11 +347,12 @@ export const MessageBubble = memo(function MessageBubble({
                 onClick={() => onPin(message)}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label={message.isPinned ? "Unpin message" : "Pin message"}
+                title={message.isPinned ? "Unpin" : "Pin"}
               >
                 {message.isPinned ? (
-                  <PinOff className="h-4 w-4" />
+                  <PinOff className="h-3.5 w-3.5" />
                 ) : (
-                  <Pin className="h-4 w-4" />
+                  <Pin className="h-3.5 w-3.5" />
                 )}
               </button>
               <DropdownMenuPrimitive.Trigger asChild>
@@ -339,15 +360,16 @@ export const MessageBubble = memo(function MessageBubble({
                   type="button"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label="Message actions"
+                  title="More"
                 >
-                  <MoreHorizontal className="h-4 w-4" />
+                  <MoreHorizontal className="h-3.5 w-3.5" />
                 </button>
               </DropdownMenuPrimitive.Trigger>
             </div>
           </div>
 
           {reactions.length > 0 && (
-            <div className="mt-1 flex flex-wrap items-center gap-1">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1">
               {reactions.map(([emoji, bucket]) => {
                 const active = bucket.users.includes(currentUserId);
                 const names = bucket.users
@@ -361,10 +383,10 @@ export const MessageBubble = memo(function MessageBubble({
                     aria-pressed={active}
                     title={names}
                     className={cn(
-                      "inline-flex min-h-8 items-center gap-1 rounded-full border px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium shadow-sm transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
                         ? "border-primary/40 bg-primary/10 text-primary"
-                        : "border-border bg-card text-foreground hover:bg-accent"
+                        : "border-border/80 bg-card text-foreground hover:bg-accent"
                     )}
                   >
                     <span>{emoji}</span>
@@ -376,10 +398,10 @@ export const MessageBubble = memo(function MessageBubble({
                 <PopoverPrimitive.Trigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-8 min-w-8 items-center justify-center rounded-full border border-border bg-card px-2 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex h-7 min-w-7 items-center justify-center rounded-full border border-border/80 bg-card px-2 text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label="Add reaction"
                   >
-                    <SmilePlus className="h-4 w-4" />
+                    <SmilePlus className="h-3.5 w-3.5" />
                   </button>
                 </PopoverPrimitive.Trigger>
                 {renderPicker()}
@@ -389,7 +411,7 @@ export const MessageBubble = memo(function MessageBubble({
 
           <div
             className={cn(
-              "mt-0.5 flex items-center gap-1 px-1 text-[10px] text-muted-foreground",
+              "mt-0.5 flex items-center gap-1 px-1 text-[10px] font-medium text-muted-foreground/90",
               isOwn ? "justify-end" : "justify-start"
             )}
           >
@@ -399,7 +421,7 @@ export const MessageBubble = memo(function MessageBubble({
               </time>
             )}
             {message.isPinned && (
-              <span className="inline-flex items-center gap-0.5" title="Pinned">
+              <span className="inline-flex items-center gap-0.5 text-primary" title="Pinned">
                 <Pin className="h-3 w-3" aria-hidden="true" />
                 <span className="sr-only">Pinned</span>
               </span>
@@ -421,7 +443,7 @@ export const MessageBubble = memo(function MessageBubble({
         <DropdownMenuPrimitive.Content
           align={isOwn ? "end" : "start"}
           sideOffset={6}
-          className="z-50 min-w-48 rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl focus:outline-none"
+          className="z-50 min-w-48 rounded-2xl border border-border/80 bg-popover p-1.5 text-popover-foreground shadow-elevated focus:outline-none"
         >
           <div className="flex items-center justify-between gap-0.5 px-1 py-1">
             {QUICK_EMOJIS.map((emoji) => (
@@ -429,14 +451,14 @@ export const MessageBubble = memo(function MessageBubble({
                 key={emoji}
                 type="button"
                 onClick={() => handleReact(emoji)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-lg transition-transform hover:scale-110 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label={`React with ${emoji}`}
               >
                 {emoji}
               </button>
             ))}
           </div>
-          <DropdownMenuPrimitive.Separator className="my-1 h-px bg-border" />
+          <DropdownMenuPrimitive.Separator className="my-1 h-px bg-border/80" />
           <MenuItem icon={<Reply className="h-4 w-4" />} onSelect={() => onReply(message)}>
             Reply
           </MenuItem>
@@ -464,7 +486,7 @@ export const MessageBubble = memo(function MessageBubble({
       </DropdownMenuPrimitive.Portal>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-2xl">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-3xl">
           <DialogHeader>
             <DialogTitle>Delete message?</DialogTitle>
             <DialogDescription>
@@ -511,8 +533,8 @@ function MenuItem({
     <DropdownMenuPrimitive.Item
       onSelect={onSelect}
       className={cn(
-        "flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-lg px-3 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        destructive && "text-destructive focus:text-destructive"
+        "flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-xl px-3 text-sm font-medium outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        destructive && "text-destructive focus:bg-destructive/10 focus:text-destructive"
       )}
     >
       {icon}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Loader2, Pin, UploadCloud } from "lucide-react";
+import { ChevronRight, Loader2, Pin, RefreshCw, UploadCloud, WifiOff } from "lucide-react";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { JoinGate } from "@/components/chat/JoinGate";
@@ -63,20 +63,24 @@ function PinnedBanner({
   onJump: (id: string) => void;
 }) {
   return (
-    <div className="shrink-0 border-b border-border bg-primary/5 px-2 py-0.5 sm:px-4">
+    <div className="shrink-0 border-b border-border/70 bg-card/85 px-2 py-1 backdrop-blur-md sm:px-4">
       <button
         type="button"
         onClick={() => onJump(message.id)}
-        className="mx-auto flex min-h-11 w-full max-w-3xl min-w-0 items-center gap-2 rounded-lg px-1 text-left text-xs transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mx-auto flex min-h-10 w-full max-w-3xl min-w-0 items-center gap-2.5 rounded-xl border border-primary/20 bg-primary/5 px-3 text-left text-xs transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`Jump to pinned message from ${message.senderName}`}
       >
-        <Pin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-        <span className="shrink-0 font-medium text-primary">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+          <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+        <span className="shrink-0 font-bold text-primary">
           Pinned{count > 1 ? ` (${count})` : ""}
         </span>
         <span className="min-w-0 flex-1 truncate text-muted-foreground">
-          {message.senderName}: {messagePreview(message)}
+          <span className="font-medium text-foreground/90">{message.senderName}:</span>{" "}
+          {messagePreview(message)}
         </span>
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-primary/70" aria-hidden="true" />
       </button>
     </div>
   );
@@ -382,11 +386,11 @@ export function ChatRoom({
   if (identity === undefined) {
     return (
       <div
-        className="flex h-app items-center justify-center bg-background text-foreground"
+        className="bg-chat-canvas flex h-app items-center justify-center text-foreground"
         aria-busy="true"
         aria-label="Loading chat"
       >
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
+        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
       </div>
     );
   }
@@ -397,9 +401,9 @@ export function ChatRoom({
 
   if (isExpired) {
     return (
-      <div className="flex h-app flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
-        <p className="text-base font-medium" role="status">
+      <div className="bg-chat-canvas flex h-app flex-col items-center justify-center gap-3 p-6 text-center text-foreground">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+        <p className="text-base font-semibold" role="status">
           Room expired
         </p>
         <p className="text-sm text-muted-foreground">Redirecting you to the session summary…</p>
@@ -409,22 +413,22 @@ export function ChatRoom({
 
   if (notFound) {
     return (
-      <div className="flex min-h-app items-center justify-center bg-background p-4 text-foreground">
-        <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center">
-          <h1 className="text-lg font-semibold">Room not found</h1>
+      <div className="bg-chat-canvas flex min-h-app items-center justify-center p-4 text-foreground">
+        <div className="w-full max-w-sm rounded-3xl border border-border/80 bg-card p-6 text-center shadow-elevated">
+          <h1 className="text-lg font-bold tracking-tight">Room not found</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             This room may have expired or the link is invalid.
           </p>
           <div className="mt-5 flex flex-col gap-2">
             <Link
               href="/create"
-              className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="primary-gradient inline-flex h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold text-white shadow-sm hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Create a room
             </Link>
             <Link
               href="/join"
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-border px-4 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Join with a code
             </Link>
@@ -444,7 +448,7 @@ export function ChatRoom({
 
   return (
     <div
-      className="relative flex h-app flex-col overflow-hidden bg-background text-foreground"
+      className="bg-chat-canvas relative flex h-app flex-col overflow-hidden text-foreground"
       onDragEnter={onDragEnter}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
@@ -471,15 +475,23 @@ export function ChatRoom({
         <div
           aria-hidden="true"
           className={cn(
-            "flex shrink-0 items-center justify-center gap-2 border-b border-border px-3 py-1 text-xs",
+            "flex shrink-0 items-center justify-center gap-2 border-b border-border/70 px-3 py-1.5 text-xs font-medium backdrop-blur",
             sync.status === "offline"
               ? "bg-destructive/10 text-destructive"
-              : "bg-muted text-muted-foreground"
+              : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
           )}
         >
-          {sync.status === "offline"
-            ? "You are offline. Messages will sync when you reconnect."
-            : "Reconnecting…"}
+          {sync.status === "offline" ? (
+            <>
+              <WifiOff className="h-3.5 w-3.5" />
+              <span>You are offline. Messages will sync when you reconnect.</span>
+            </>
+          ) : (
+            <>
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              <span>Reconnecting…</span>
+            </>
+          )}
         </div>
       )}
 
@@ -564,11 +576,17 @@ export function ChatRoom({
       )}
 
       {dragActive && (
-        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
-          <div className="flex h-full w-full max-w-xl flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-card/90 text-center">
-            <UploadCloud className="h-10 w-10 text-primary" aria-hidden="true" />
-            <p className="text-base font-semibold">Drop files to send</p>
-            <p className="text-xs text-muted-foreground">Up to 200 MB per file</p>
+        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-background/75 p-4 backdrop-blur-md">
+          <div className="flex h-full w-full max-w-2xl flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-primary bg-card/90 text-center shadow-elevated">
+            <span className="primary-gradient flex h-16 w-16 items-center justify-center rounded-2xl text-white shadow-glow">
+              <UploadCloud className="h-8 w-8" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-lg font-bold tracking-tight">Drop files to send</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Up to 200 MB per file
+              </p>
+            </div>
           </div>
         </div>
       )}

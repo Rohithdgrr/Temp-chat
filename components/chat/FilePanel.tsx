@@ -72,43 +72,73 @@ function matchesTab(entry: FileEntry, tab: FileTab): boolean {
   return kind === "file" || kind === "video";
 }
 
-function FileTypeIcon({ entry }: { entry: FileEntry }) {
+function fileBadgeMeta(entry: FileEntry): { node: React.ReactNode; tint: string } {
   const { attachment } = entry;
   if (attachment.kind === "image") {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={attachmentInlineUrl(attachment)}
-        alt=""
-        loading="lazy"
-        className="h-full w-full object-cover"
-      />
-    );
+    return {
+      tint: "bg-muted",
+      node: (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={attachmentInlineUrl(attachment)}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover"
+        />
+      ),
+    };
   }
   if (attachment.kind === "video") {
-    return <Video className="h-5 w-5" aria-hidden="true" />;
+    return {
+      tint: "bg-violet-500/10 text-violet-600 dark:bg-violet-400/15 dark:text-violet-300",
+      node: <Video className="h-5 w-5" aria-hidden="true" />,
+    };
   }
   if (attachment.kind === "audio") {
-    return <Music className="h-5 w-5" aria-hidden="true" />;
+    return {
+      tint: "bg-pink-500/10 text-pink-600 dark:bg-pink-400/15 dark:text-pink-300",
+      node: <Music className="h-5 w-5" aria-hidden="true" />,
+    };
   }
   const ext = getExtension(attachment.name);
   if (["zip", "rar", "7z", "tar", "gz"].includes(ext)) {
-    return <FileArchive className="h-5 w-5" aria-hidden="true" />;
+    return {
+      tint: "bg-amber-500/10 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300",
+      node: <FileArchive className="h-5 w-5" aria-hidden="true" />,
+    };
   }
   if (
     ["js", "ts", "tsx", "jsx", "py", "go", "rs", "java", "c", "cpp", "cs", "html", "css", "json", "xml", "sh"].includes(
       ext
     )
   ) {
-    return <FileCode className="h-5 w-5" aria-hidden="true" />;
+    return {
+      tint: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300",
+      node: <FileCode className="h-5 w-5" aria-hidden="true" />,
+    };
   }
   if (["xls", "xlsx", "csv", "ods"].includes(ext)) {
-    return <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />;
+    return {
+      tint: "bg-teal-500/10 text-teal-600 dark:bg-teal-400/15 dark:text-teal-300",
+      node: <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />,
+    };
   }
-  if (["txt", "md", "pdf", "doc", "docx", "rtf", "odt"].includes(ext)) {
-    return <FileText className="h-5 w-5" aria-hidden="true" />;
+  if (ext === "pdf") {
+    return {
+      tint: "bg-rose-500/10 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300",
+      node: <FileText className="h-5 w-5" aria-hidden="true" />,
+    };
   }
-  return <FileIcon className="h-5 w-5" aria-hidden="true" />;
+  if (["txt", "md", "doc", "docx", "rtf", "odt"].includes(ext)) {
+    return {
+      tint: "bg-sky-500/10 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300",
+      node: <FileText className="h-5 w-5" aria-hidden="true" />,
+    };
+  }
+  return {
+    tint: "bg-primary/10 text-primary",
+    node: <FileIcon className="h-5 w-5" aria-hidden="true" />,
+  };
 }
 
 export function FilePanel({ open, onClose, messages, onJumpToMessage }: FilePanelProps) {
@@ -143,46 +173,53 @@ export function FilePanel({ open, onClose, messages, onJumpToMessage }: FilePane
           </SheetDescription>
         </SheetHeader>
 
-        <div
-          role="tablist"
-          aria-label="Filter shared files"
-          className="flex shrink-0 gap-1 border-b border-border px-3 py-2"
-        >
-          {TABS.map((item) => {
-            const selected = tab === item.value;
-            return (
-              <button
-                key={item.value}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setTab(item.value)}
-                className={cn(
-                  "min-h-11 flex-1 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  selected
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                )}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+        <div className="shrink-0 border-b border-border/70 px-4 py-2.5">
+          <div
+            role="tablist"
+            aria-label="Filter shared files"
+            className="grid grid-cols-4 gap-1 rounded-xl bg-muted/60 p-1"
+          >
+            {TABS.map((item) => {
+              const selected = tab === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setTab(item.value)}
+                  className={cn(
+                    "min-h-9 rounded-lg px-2 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    selected
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <SheetBody className="space-y-2">
+        <SheetBody className="space-y-2 p-4">
           {visible.length === 0 ? (
-            <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
-              <FileIcon className="h-8 w-8 opacity-50" aria-hidden="true" />
-              <p>{entries.length === 0 ? "No files shared yet" : "No files match this filter"}</p>
+            <div className="flex h-full min-h-44 flex-col items-center justify-center gap-2.5 text-center text-sm text-muted-foreground">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted">
+                <FileIcon className="h-6 w-6 opacity-60" aria-hidden="true" />
+              </span>
+              <p className="font-medium">
+                {entries.length === 0 ? "No files shared yet" : "No files match this filter"}
+              </p>
             </div>
           ) : (
             visible.map((entry) => {
               const { message, attachment } = entry;
+              const badge = fileBadgeMeta(entry);
               return (
                 <div
                   key={`${message.id}-${attachment.name}`}
-                  className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-background p-2"
+                  className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-border/80 bg-background/70 p-2.5 transition-colors hover:border-primary/30 hover:bg-card"
                 >
                   <button
                     type="button"
@@ -190,15 +227,20 @@ export function FilePanel({ open, onClose, messages, onJumpToMessage }: FilePane
                       onClose();
                       onJumpToMessage(message.id);
                     }}
-                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label={`Show ${attachment.name} in chat`}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
-                      <FileTypeIcon entry={entry} />
+                    <span
+                      className={cn(
+                        "flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl",
+                        badge.tint
+                      )}
+                    >
+                      {badge.node}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span
-                        className="block truncate text-sm font-medium"
+                        className="block truncate text-sm font-semibold text-foreground"
                         title={attachment.name}
                       >
                         {attachment.name}
@@ -215,7 +257,7 @@ export function FilePanel({ open, onClose, messages, onJumpToMessage }: FilePane
                     rel="noopener noreferrer"
                     aria-label={`Download ${attachment.name}`}
                     title={`Download ${attachment.name}`}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />
                   </a>

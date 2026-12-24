@@ -41,7 +41,7 @@ function CloseButton({ onClose }: { onClose?: () => void }) {
       type="button"
       variant="secondary"
       size="icon"
-      className="absolute right-2 top-2 z-10 h-11 w-11 rounded-full shadow"
+      className="absolute right-2.5 top-2.5 z-10 h-9 w-9 rounded-full border border-border/70 bg-card/90 shadow-soft backdrop-blur"
       onClick={onClose}
       aria-label="Close preview"
     >
@@ -59,10 +59,10 @@ function FileMeta({
 }) {
   return (
     <div className="min-w-0 flex-1">
-      <p className="truncate text-sm font-medium" title={name}>
+      <p className="truncate text-sm font-semibold text-foreground" title={name}>
         {name}
       </p>
-      <p className="text-xs text-muted-foreground">{formatBytes(size)}</p>
+      <p className="font-mono text-xs text-muted-foreground">{formatBytes(size)}</p>
     </div>
   );
 }
@@ -76,11 +76,11 @@ export function FilePreview({
   className,
 }: FilePreviewProps) {
   const previewKind = detectPreviewKind(type, name);
-  const cardClass = cn("relative overflow-hidden", className);
+  const cardClass = cn("relative overflow-hidden rounded-2xl border-border/80", className);
 
   if (previewKind === "image") {
     return (
-      <div className={cn("relative flex justify-center", className)}>
+      <div className={cn("relative flex justify-center rounded-2xl bg-muted/40 p-2", className)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={url}
@@ -103,7 +103,7 @@ export function FilePreview({
           preload="metadata"
           className="max-h-[70dvh] w-full bg-black"
         />
-        <div className="flex items-center gap-2 p-3">
+        <div className="flex items-center gap-2 p-3.5">
           <FileMeta name={name} size={size} />
         </div>
       </Card>
@@ -114,7 +114,7 @@ export function FilePreview({
     return (
       <Card className={cardClass}>
         <CloseButton onClose={onClose} />
-        <div className="space-y-3 p-4">
+        <div className="space-y-3.5 p-4 pr-14">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Music className="h-5 w-5" aria-hidden="true" />
@@ -136,8 +136,8 @@ export function FilePreview({
     return (
       <Card className={cardClass}>
         <CloseButton onClose={onClose} />
-        <div className="flex items-center gap-2 border-b border-border p-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex items-center gap-2.5 border-b border-border/70 p-3 pr-14">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
             <FileText className="h-4 w-4" aria-hidden="true" />
           </span>
           <FileMeta name={name} size={size} />
@@ -145,7 +145,7 @@ export function FilePreview({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2.5 text-xs font-semibold text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Open
           </a>
@@ -166,7 +166,7 @@ export function FilePreview({
   return (
     <Card className={cardClass}>
       <CloseButton onClose={onClose} />
-      <div className="flex items-center gap-3 p-4">
+      <div className="flex items-center gap-3 p-4 pr-14">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
           <FileIcon className="h-6 w-6" aria-hidden="true" />
         </span>
@@ -175,7 +175,7 @@ export function FilePreview({
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Play className="h-3.5 w-3.5" aria-hidden="true" />
           Open
@@ -237,8 +237,8 @@ function TextPreview({
   return (
     <Card className={className}>
       <CloseButton onClose={onClose} />
-      <div className="flex items-center gap-2 border-b border-border p-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <div className="flex items-center gap-2.5 border-b border-border/70 p-3 pr-14">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <FileText className="h-4 w-4" aria-hidden="true" />
         </span>
         <FileMeta name={name} size={size} />
@@ -246,12 +246,12 @@ function TextPreview({
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2.5 text-xs font-semibold text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Open
         </a>
       </div>
-      <div className="max-h-[50dvh] overflow-auto bg-muted/50">
+      <div className="max-h-[50dvh] overflow-auto bg-muted/40">
         {loading ? (
           <p className="p-6 text-center text-sm text-muted-foreground">
             Loading preview…
@@ -261,13 +261,13 @@ function TextPreview({
             Unable to preview this file.
           </p>
         ) : (
-          <pre className="whitespace-pre-wrap break-words p-3 font-mono text-xs text-foreground">
+          <pre className="whitespace-pre-wrap break-words p-4 font-mono text-xs leading-relaxed text-foreground">
             {content}
           </pre>
         )}
       </div>
       {truncated && (
-        <p className="border-t border-border px-3 py-2 text-center text-[11px] text-muted-foreground">
+        <p className="border-t border-border/70 px-3 py-2 text-center text-[11px] font-medium text-muted-foreground">
           Preview limited to the first 20,000 characters
         </p>
       )}

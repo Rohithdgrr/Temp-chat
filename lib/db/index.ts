@@ -31,7 +31,7 @@ if (connectionString) {
       sql = neon(connectionString);
       db = drizzleNeon(sql, { schema });
     } else {
-      pool = new Pool({ connectionString });
+      pool = new Pool({ connectionString, options: "-c timezone=UTC" });
       db = drizzleNodePg(pool, { schema }) as unknown as Database;
     }
   } catch {

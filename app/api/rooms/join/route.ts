@@ -37,7 +37,7 @@ export async function POST(request: Request) {
         ) < t.max_users
         RETURNING id, room_id, nickname
       )
-      SELECT j.id AS user_id, j.nickname, t.code, t.expires_at, t.max_users
+      SELECT j.id AS user_id, j.nickname, t.code, to_char(t.expires_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS expires_at, t.max_users
       FROM joined j JOIN target t ON t.id = j.room_id
     `);
     const rows = ((result as unknown as { rows?: JoinRow[] }).rows ?? []) as JoinRow[];

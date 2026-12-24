@@ -150,19 +150,19 @@ export const MessageList = memo(function MessageList({
         role="log"
         aria-label="Messages"
         aria-live="off"
-        className="h-full overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
+        className="h-full overflow-y-auto overscroll-contain px-3 py-4 sm:px-5"
       >
         <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
           {hasMore && (
-            <div className="flex justify-center pb-3 pt-1">
+            <div className="flex justify-center pb-4 pt-1">
               <button
                 type="button"
                 onClick={onLoadOlder}
                 disabled={isLoadingOlder}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border/80 bg-card/90 px-4 text-xs font-semibold text-muted-foreground shadow-sm backdrop-blur transition-all hover:border-primary/40 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
               >
                 {isLoadingOlder ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden="true" />
                 ) : (
                   <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
@@ -176,7 +176,7 @@ export const MessageList = memo(function MessageList({
               <EmptyState code={roomCode} onInvite={onInvite} />
             </div>
           ) : (
-            <div className="flex flex-col">
+            <div className="flex flex-col pb-2">
               {messages.map((message, index) => {
                 const prev = index > 0 ? messages[index - 1] : null;
                 const next = index < messages.length - 1 ? messages[index + 1] : null;
@@ -191,18 +191,19 @@ export const MessageList = memo(function MessageList({
                 return (
                   <div key={message.id} className="contents">
                     {showDay && currentDay && (
-                      <div className="flex items-center gap-3 py-3">
-                        <span className="h-px flex-1 bg-border" aria-hidden="true" />
-                        <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      <div className="flex items-center gap-3 py-4">
+                        <span className="h-px flex-1 bg-border/80" aria-hidden="true" />
+                        <span className="rounded-full border border-border/70 bg-card/90 px-3 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground shadow-sm backdrop-blur">
                           {currentDay}
                         </span>
-                        <span className="h-px flex-1 bg-border" aria-hidden="true" />
+                        <span className="h-px flex-1 bg-border/80" aria-hidden="true" />
                       </div>
                     )}
                     <div
                       className={cn(
-                        "rounded-2xl transition-shadow",
-                        highlightedId === message.id && "ring-2 ring-primary/50"
+                        "rounded-2xl transition-all duration-300",
+                        highlightedId === message.id &&
+                          "bg-primary/10 px-1 ring-2 ring-primary/40"
                       )}
                     >
                       <MessageBubble
@@ -230,27 +231,27 @@ export const MessageList = memo(function MessageList({
               {pending.map((item) => (
                 <div
                   key={`pending-${item.clientId}`}
-                  className="flex w-full justify-end pt-1"
+                  className="flex w-full justify-end pt-1.5"
                   data-pending-id={item.clientId}
                 >
                   <div className="flex max-w-[85%] flex-col items-end sm:max-w-[70%]">
-                    <div className="max-w-full whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-primary px-3 py-2 text-sm text-primary-foreground">
+                    <div className="primary-gradient max-w-full whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-3.5 py-2 text-sm text-white opacity-90 shadow-sm">
                       {item.content}
                     </div>
                     {item.status === "sending" ? (
-                      <span className="mt-0.5 inline-flex items-center gap-1 px-1 text-[10px] text-muted-foreground">
+                      <span className="mt-1 inline-flex items-center gap-1 px-1 text-[10px] font-medium text-muted-foreground">
                         <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                         Sending…
                       </span>
                     ) : (
-                      <span className="mt-0.5 inline-flex flex-wrap items-center justify-end gap-1 px-1 text-[11px] text-destructive">
-                        <span className="max-w-full truncate" title={item.error}>
+                      <span className="mt-1 inline-flex flex-wrap items-center justify-end gap-1 px-1 text-[11px] text-destructive">
+                        <span className="max-w-full truncate font-medium" title={item.error}>
                           Failed{item.error ? ` · ${item.error}` : ""}
                         </span>
                         <button
                           type="button"
                           onClick={() => onRetryPending(item.clientId)}
-                          className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-medium text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-primary/10 px-2 font-semibold text-primary hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <RotateCcw className="h-3 w-3" aria-hidden="true" />
                           Retry
@@ -258,7 +259,7 @@ export const MessageList = memo(function MessageList({
                         <button
                           type="button"
                           onClick={() => onDismissPending(item.clientId)}
-                          className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <X className="h-3 w-3" aria-hidden="true" />
                           Dismiss
@@ -273,11 +274,11 @@ export const MessageList = memo(function MessageList({
 
           {typingUsers.length > 0 && (
             <div className="flex w-full justify-start pt-2" aria-live="polite">
-              <div className="flex max-w-[85%] items-center gap-2 rounded-2xl rounded-bl-md border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
+              <div className="flex max-w-[85%] items-center gap-2 rounded-2xl rounded-bl-md border border-border/80 bg-card/95 px-3.5 py-2 text-xs font-medium text-muted-foreground shadow-sm">
                 <span className="flex items-center gap-1" aria-hidden="true">
-                  <span className="motion-safe:animate-bounce h-1.5 w-1.5 rounded-full bg-current [animation-delay:-0.2s]" />
-                  <span className="motion-safe:animate-bounce h-1.5 w-1.5 rounded-full bg-current [animation-delay:-0.1s]" />
-                  <span className="motion-safe:animate-bounce h-1.5 w-1.5 rounded-full bg-current" />
+                  <span className="motion-safe:animate-bounce h-1.5 w-1.5 rounded-full bg-primary/70 [animation-delay:-0.2s]" />
+                  <span className="motion-safe:animate-bounce h-1.5 w-1.5 rounded-full bg-primary/70 [animation-delay:-0.1s]" />
+                  <span className="motion-safe:animate-bounce h-1.5 w-1.5 rounded-full bg-primary/70" />
                 </span>
                 <span>{typingLabel(typingUsers)}</span>
               </div>
@@ -294,7 +295,7 @@ export const MessageList = memo(function MessageList({
         <button
           type="button"
           onClick={() => scrollToBottom("smooth")}
-          className="absolute bottom-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground shadow-lg transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="primary-gradient absolute bottom-3 left-1/2 z-10 inline-flex min-h-10 -translate-x-1/2 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white shadow-glow transition-transform hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <ChevronDown className="h-4 w-4" aria-hidden="true" />
           {unreadCount} new message{unreadCount === 1 ? "" : "s"}
