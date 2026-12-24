@@ -1,286 +1,262 @@
 import Link from "next/link";
-import { MessageSquare, Shield, Zap, Download, Users, Clock, FileUp, ArrowRight, Upload } from "lucide-react";
+import {
+  ArrowRight,
+  Clock,
+  FileUp,
+  Mic,
+  RefreshCw,
+  Shield,
+  Smile,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { SiteHeader } from "@/components/site-header";
+
+const FEATURES = [
+  {
+    icon: FileUp,
+    title: "Any file, up to 200 MB",
+    description:
+      "Photos, video, audio, PDFs, archives, or any other file type upload straight to private storage with real progress.",
+  },
+  {
+    icon: Mic,
+    title: "Voice notes",
+    description:
+      "Record and send voice messages right from the composer, up to five minutes long, and play them inline.",
+  },
+  {
+    icon: Smile,
+    title: "Replies, reactions & pins",
+    description:
+      "Keep conversations organized with threaded replies, emoji reactions, and pinned messages.",
+  },
+  {
+    icon: RefreshCw,
+    title: "Fast, reliable sync",
+    description:
+      "New messages, reactions, and presence arrive within a couple of seconds and catch up automatically after going offline.",
+  },
+  {
+    icon: Shield,
+    title: "Private by default",
+    description:
+      "No signup or email required. Files live in private Cloudflare R2 storage and are only reachable through the room.",
+  },
+  {
+    icon: Clock,
+    title: "Rooms that expire",
+    description:
+      "Choose 1 hour, 24 hours, or 7 days. When the timer runs out, the room closes and its data is cleaned up.",
+  },
+];
+
+const STEPS = [
+  {
+    title: "Create a room",
+    description: "Pick a name, duration, and participant limit.",
+  },
+  {
+    title: "Share the code",
+    description: "Send the code, link, or QR from the invite sheet.",
+  },
+  {
+    title: "Chat & share files",
+    description: "They join instantly with one tap — no account needed.",
+  },
+  {
+    title: "Export before expiry",
+    description: "Save the conversation as JSON or plain text.",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-white">
-      <header className="border-b bg-white/80 backdrop-blur-sm sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 font-bold text-xl">
-            <MessageSquare className="h-6 w-6 text-indigo-600" />
-            <span>TempChat</span>
-          </Link>
-          <nav className="flex items-center gap-6">
-            <Link href="/share" className="text-sm text-indigo-600 hover:text-indigo-700 font-medium">
-              <Upload className="h-4 w-4 inline mr-1" />
-              Share Files
-            </Link>
-            <Link href="/help" className="text-sm text-gray-600 hover:text-gray-900">
-              Help
-            </Link>
-            <Link href="/privacy" className="text-sm text-gray-600 hover:text-gray-900">
-              Privacy
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="min-h-dvh overflow-x-hidden bg-background text-foreground">
+      <SiteHeader />
 
       <main>
-        <section className="relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 via-white to-purple-50" />
-          <div className="absolute top-20 right-20 w-72 h-72 bg-indigo-200 rounded-full blur-3xl opacity-30" />
-          <div className="absolute bottom-10 left-20 w-96 h-96 bg-purple-200 rounded-full blur-3xl opacity-20" />
-          
-          <div className="relative container mx-auto px-4 py-20 md:py-32 text-center">
-            <div className="inline-flex items-center gap-2 bg-indigo-100 text-indigo-700 px-4 py-2 rounded-full text-sm font-medium mb-6">
-              <Zap className="h-4 w-4" />
+        <section className="relative overflow-hidden border-b border-border">
+          <div
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary/10 via-background to-background"
+            aria-hidden="true"
+          />
+          <div className="relative mx-auto max-w-6xl px-4 py-14 text-center sm:py-24">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary sm:text-sm">
               No signup required
-            </div>
-            
-            <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-6 max-w-3xl mx-auto">
-              Chat Instantly.
-              <br />
-              <span className="text-indigo-600">No signup. No hassle.</span>
+            </span>
+            <h1 className="mx-auto mt-5 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+              Chat instantly.{" "}
+              <span className="text-primary">No signup. No hassle.</span>
             </h1>
-            
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto mb-10">
-              Connect with anyone using a temporary code. Your conversation disappears
-              when you&apos;re done. Simple, fast, and private by design.
+            <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground sm:mt-6 sm:text-lg">
+              Create a temporary room, share the code or link, and talk with
+              anyone. Messages and files disappear when the room expires.
             </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/create">
-                <Button size="lg" className="w-full sm:w-auto text-lg px-8 bg-indigo-600 hover:bg-indigo-700">
+            <div className="mx-auto mt-8 flex max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
+              <Button
+                asChild
+                size="lg"
+                className="h-12 w-full text-base sm:w-auto sm:px-8"
+              >
+                <Link href="/create">
                   Start New Chat
-                  <ArrowRight className="h-5 w-5 ml-2" />
-                </Button>
-              </Link>
-              <Link href="/join">
-                <Button size="lg" variant="outline" className="w-full sm:w-auto text-lg px-8">
-                  Join with Code
-                </Button>
-              </Link>
+                  <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="h-12 w-full text-base sm:w-auto sm:px-8"
+              >
+                <Link href="/join">Join with Code</Link>
+              </Button>
             </div>
           </div>
         </section>
 
-        <section className="container mx-auto px-4 py-20">
-          {/* Share Files CTA */}
-          <div className="max-w-4xl mx-auto mb-16">
-            <Card className="border-0 bg-gradient-to-r from-indigo-600 to-purple-600 text-white overflow-hidden">
-              <CardContent className="p-8 md:p-12">
-                <div className="flex flex-col md:flex-row items-center gap-6">
-                  <div className="w-20 h-20 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
-                    <Upload className="h-10 w-10" />
-                  </div>
-                  <div className="flex-1 text-center md:text-left">
-                    <h3 className="text-2xl font-bold mb-2">Share Files Instantly</h3>
-                    <p className="text-indigo-100 mb-4">
-                      Need to send a file? Use TempShare - upload up to 200MB without login. 
-                      Get a shareable link in seconds.
-                    </p>
-                    <Link href="/share">
-                      <Button className="bg-white text-indigo-600 hover:bg-indigo-50">
-                        <Upload className="h-4 w-4 mr-2" />
-                        Start Sharing
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+        <section className="mx-auto max-w-6xl px-4 pt-10 sm:pt-14">
+          <Card className="border-primary/20 bg-primary text-primary-foreground shadow-sm">
+            <CardContent className="flex flex-col items-center gap-5 p-6 text-center sm:flex-row sm:p-8 sm:text-left">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-foreground/15">
+                <Upload className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-xl font-bold sm:text-2xl">
+                  Need to send a file instead?
+                </h2>
+                <p className="mt-1 text-sm text-primary-foreground/85 sm:text-base">
+                  TempShare gives you a private link for any file up to 200 MB.
+                  No login, and links expire after 7 days.
+                </p>
+              </div>
+              <Button
+                asChild
+                size="lg"
+                className="h-12 w-full shrink-0 bg-background text-foreground hover:bg-background/90 sm:w-auto"
+              >
+                <Link href="/share">
+                  <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Share a file
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </section>
 
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold mb-4">Why TempChat?</h2>
-            <p className="text-gray-600 max-w-xl mx-auto">
-              Built for quick, private conversations that leave no trace.
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold sm:text-3xl">
+              Everything you need for a quick chat
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
+              Built for fast, temporary conversations that clean up after
+              themselves.
             </p>
           </div>
-          
-          <div className="grid md:grid-cols-3 gap-8">
-            <FeatureCard
-              icon={<Shield className="h-8 w-8" />}
-              title="Private by Design"
-              description="No accounts, no tracking. Rooms auto-expire and all data is permanently deleted when you're done."
-              color="indigo"
-            />
-            <FeatureCard
-              icon={<Zap className="h-8 w-8" />}
-              title="Real-Time Chat"
-              description="Instant messaging with typing indicators. No delays, no lag. Just smooth conversations."
-              color="purple"
-            />
-            <FeatureCard
-              icon={<Download className="h-8 w-8" />}
-              title="Save What Matters"
-              description="Export your chat history and files before the room expires. Take your data with you."
-              color="pink"
-            />
+
+          <div className="mt-8 grid gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <Card key={feature.title} className="h-full">
+                  <CardContent className="p-5">
+                    <span className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="text-base font-semibold">
+                      {feature.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
+                      {feature.description}
+                    </p>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </section>
 
-        <section className="bg-gray-50">
-          <div className="container mx-auto px-4 py-20">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl font-bold mb-4">How It Works</h2>
-              <p className="text-gray-600 max-w-xl mx-auto">
+        <section className="border-y border-border bg-muted/40">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+            <div className="text-center">
+              <h2 className="text-2xl font-bold sm:text-3xl">How it works</h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
                 Get started in seconds. No sign-up required.
               </p>
             </div>
-            
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 max-w-5xl mx-auto">
-              <Step number={1} title="Create a Room" description="Click 'Start New Chat' to generate a room code" />
-              <Step number={2} title="Share the Code" description="Send the 6-character code to your friend" />
-              <Step number={3} title="Join & Chat" description="They enter the code and join instantly" />
-              <Step number={4} title="Export & Done" description="Save your conversation before it expires" />
-            </div>
+
+            <ol className="mt-8 grid gap-6 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
+              {STEPS.map((step, index) => (
+                <li key={step.title} className="text-center">
+                  <span className="mx-auto mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                    {index + 1}
+                  </span>
+                  <h3 className="font-semibold">{step.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {step.description}
+                  </p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        <section className="container mx-auto px-4 py-20">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-3xl font-bold text-center mb-12">Features</h2>
-            
-            <div className="grid sm:grid-cols-2 gap-6">
-              <FeatureList
-                icon={<Users className="h-5 w-5" />}
-                title="Multiple Participants"
-                description="Chat with up to 10 people in a single room"
-              />
-              <FeatureList
-                icon={<Clock className="h-5 w-5" />}
-                title="Flexible Expiry"
-                description="Choose 1 hour, 24 hours, or 7 days"
-              />
-              <FeatureList
-                icon={<FileUp className="h-5 w-5" />}
-                title="File Sharing"
-                description="Share images, PDFs, and documents up to 25MB"
-              />
-              <FeatureList
-                icon={<MessageSquare className="h-5 w-5" />}
-                title="Real-Time Updates"
-                description="See messages instantly as they arrive"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-indigo-600 text-white">
-          <div className="container mx-auto px-4 py-20 text-center">
-            <h2 className="text-3xl font-bold mb-4">Ready to chat?</h2>
-            <p className="text-indigo-100 mb-8 max-w-md mx-auto">
-              No account needed. No data stored. Just instant, temporary conversations.
-            </p>
-            <Link href="/create">
-              <Button size="lg" className="bg-white text-indigo-600 hover:bg-indigo-50 text-lg px-10">
+        <section className="mx-auto max-w-6xl px-4 py-14 text-center sm:py-20">
+          <h2 className="text-2xl font-bold sm:text-3xl">Ready to chat?</h2>
+          <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground sm:text-base">
+            No account needed. Just an instant, temporary room you can share
+            with anyone.
+          </p>
+          <div className="mx-auto mt-7 flex max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
+            <Button asChild size="lg" className="h-12 w-full text-base sm:w-auto sm:px-8">
+              <Link href="/create">
                 Create Your Room
-              </Button>
-            </Link>
+                <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="h-12 w-full text-base sm:w-auto sm:px-8"
+            >
+              <Link href="/join">I have a code</Link>
+            </Button>
           </div>
         </section>
       </main>
 
-      <footer className="border-t py-8 bg-gray-50">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="flex items-center gap-2 text-gray-600">
-              <MessageSquare className="h-5 w-5" />
-              <span>TempChat</span>
-            </div>
-            <div className="flex gap-6 text-sm text-gray-500">
-              <Link href="/share" className="hover:text-indigo-600">
-                Share Files
-              </Link>
-              <Link href="/privacy" className="hover:text-gray-900">
-                Privacy
-              </Link>
-              <Link href="/terms" className="hover:text-gray-900">
-                Terms
-              </Link>
-              <Link href="/help" className="hover:text-gray-900">
-                Help
-              </Link>
-            </div>
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-8 sm:flex-row sm:justify-between">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Upload className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>TempChat</span>
           </div>
-          <p className="text-center text-sm text-gray-400 mt-4">
-            Built for temporary, private conversations.
-          </p>
+          <nav
+            className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground"
+            aria-label="Footer"
+          >
+            <Link href="/share" className="min-h-11 inline-flex items-center hover:text-foreground">
+              TempShare
+            </Link>
+            <Link href="/help" className="min-h-11 inline-flex items-center hover:text-foreground">
+              Help
+            </Link>
+            <Link href="/privacy" className="min-h-11 inline-flex items-center hover:text-foreground">
+              Privacy
+            </Link>
+            <Link href="/terms" className="min-h-11 inline-flex items-center hover:text-foreground">
+              Terms
+            </Link>
+          </nav>
         </div>
+        <p className="px-4 pb-6 text-center text-xs text-muted-foreground">
+          Built for temporary, private conversations.
+        </p>
       </footer>
-    </div>
-  );
-}
-
-function FeatureCard({
-  icon,
-  title,
-  description,
-  color,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  color: "indigo" | "purple" | "pink";
-}) {
-  const colorClasses = {
-    indigo: "bg-indigo-100 text-indigo-600",
-    purple: "bg-purple-100 text-purple-600",
-    pink: "bg-pink-100 text-pink-600",
-  };
-
-  return (
-    <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
-      <CardContent className="pt-6 text-center">
-        <div className={`inline-flex items-center justify-center w-14 h-14 rounded-full ${colorClasses[color]} mb-4`}>
-          {icon}
-        </div>
-        <h3 className="text-lg font-semibold mb-2">{title}</h3>
-        <p className="text-gray-600 text-sm">{description}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Step({
-  number,
-  title,
-  description,
-}: {
-  number: number;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="text-center">
-      <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-indigo-600 text-white font-bold mb-4">
-        {number}
-      </div>
-      <h3 className="font-semibold mb-2">{title}</h3>
-      <p className="text-sm text-gray-600">{description}</p>
-    </div>
-  );
-}
-
-function FeatureList({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex gap-4 p-4 rounded-lg bg-gray-50">
-      <div className="text-indigo-600 shrink-0">{icon}</div>
-      <div>
-        <h3 className="font-medium mb-1">{title}</h3>
-        <p className="text-sm text-gray-600">{description}</p>
-      </div>
     </div>
   );
 }

@@ -1,49 +1,30 @@
-export type MessageType = "text" | "system" | "file" | "voice" | "poll";
+export type MessageType =
+  | "text"
+  | "system"
+  | "file"
+  | "voice"
+  | "poll"
+  | "image"
+  | "video"
+  | "audio";
 
-export interface FileMetadata {
+export type AttachmentKind = "image" | "video" | "audio" | "file";
+
+export interface Attachment {
+  fileId: string;
   name: string;
   size: number;
-  type: string;
+  mime: string;
+  kind: AttachmentKind;
+  durationMs?: number;
+}
+
+export interface LegacyAttachment {
   url: string;
-  key: string;
-  maxViews?: number;
-  viewCount?: number;
-  burnAfterReading?: boolean;
-}
-
-export interface PollMetadata {
-  question: string;
-  options: { id: string; text: string; votes: number }[];
-  totalVotes: number;
-}
-
-export interface Reactions {
-  [emoji: string]: { count: number; users: string[] };
-}
-
-export interface Message {
-  id: string;
-  roomId: string;
-  userId: string | null;
-  senderName: string;
-  type: MessageType;
-  content: string;
-  metadata: FileMetadata | null;
-  createdAt: Date;
-  replyToId?: string | null;
-  replyTo?: Message | null;
-  burnAfterReading?: number;
-  maxViews?: number;
-  viewCount?: number;
-  expiresAt?: Date | null;
-  reactions?: Reactions;
-  isAnonymous?: number;
-  isBurned?: boolean;
-  isPinned?: number;
-  unlockAt?: Date | null;
-  mood?: string | null;
-  isBlurred?: number;
-  pollOptions?: PollOption[];
+  name: string;
+  size: number;
+  mime: string;
+  kind: AttachmentKind;
 }
 
 export interface PollOption {
@@ -53,36 +34,65 @@ export interface PollOption {
   voters: string[];
 }
 
-export interface SSEEvent {
-  type: string;
-  [key: string]: unknown;
+export interface PollMetadata {
+  question: string;
+  options: { id: string; text: string; votes: number }[];
+  totalVotes: number;
 }
 
-export interface NewMessageEvent {
-  type: "message:new";
-  message: Message;
+export interface ReactionBucket {
+  count: number;
+  users: string[];
 }
 
-export interface UserJoinedEvent {
-  type: "user:joined";
-  user: {
-    id: string;
-    nickname: string;
-  };
+export type Reactions = Record<string, ReactionBucket>;
+
+export interface MessageDTO {
+  id: string;
+  roomId: string;
+  userId: string | null;
+  clientId: string | null;
+  senderName: string;
+  type: MessageType;
+  content: string;
+  attachment: Attachment | LegacyAttachment | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  replyToId: string | null;
+  replyTo?: Pick<MessageDTO, "id" | "senderName" | "content" | "type" | "attachment"> | null;
+  reactions: Reactions;
+  isPinned: boolean;
+  isAnonymous: boolean;
+  isBlurred: boolean;
+  burnAfterReading: number;
+  maxViews: number;
+  viewCount: number;
+  expiresAt: string | null;
+  pollOptions: PollOption[] | null;
 }
 
-export interface UserLeftEvent {
-  type: "user:left";
-  userId: string;
+export interface MessageSyncTombstone {
+  id: string;
+  updatedAt: string;
+  deletedAt: string;
 }
 
-export interface TypingEvent {
-  type: "typing:start" | "typing:stop";
-  userId: string;
+export type SyncMessage = MessageDTO | MessageSyncTombstone;
+
+export interface PresenceUser {
+  id: string;
   nickname: string;
+  lastTypingAt: string | null;
 }
 
-export interface RoomExpireEvent {
-  type: "room:expire";
-  expiresAt: string;
+export interface RoomSyncResponse {
+  cursor: string;
+  serverTime: string;
+  messages: SyncMessage[];
+  users: PresenceUser[];
+  room: { status: string; expiresAt: string };
 }
+
+// Backwards-compatible alias for existing imports while UI is migrated.
+export type Message = MessageDTO;

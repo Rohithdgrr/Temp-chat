@@ -1,28 +1,34 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { Download, FileJson, FileText, Loader2, Check } from "lucide-react";
+import { useCallback, useState } from "react";
+import { Check, Download, FileJson, FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-  DialogFooter,
 } from "@/components/ui/dialog";
-import { Card, CardContent } from "@/components/ui/card";
+import { toast } from "@/components/ui/toaster";
+import { cn } from "@/lib/utils";
 
-interface ExportDialogProps {
+export interface ExportDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   roomCode: string;
   messageCount: number;
 }
 
 type ExportFormat = "json" | "txt";
 
-export function ExportDialog({ roomCode, messageCount }: ExportDialogProps) {
-  const [open, setOpen] = useState(false);
+export function ExportDialog({
+  open,
+  onOpenChange,
+  roomCode,
+  messageCount,
+}: ExportDialogProps) {
   const [format, setFormat] = useState<ExportFormat>("json");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -32,7 +38,7 @@ export function ExportDialog({ roomCode, messageCount }: ExportDialogProps) {
     setSuccess(false);
 
     try {
-      const response = await fetch(`/api/rooms/${roomCode}/export`, {
+      const response = await fetch(`/api/rooms/${encodeURIComponent(roomCode)}/export`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ format }),
@@ -44,95 +50,104 @@ export function ExportDialog({ roomCode, messageCount }: ExportDialogProps) {
 
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `tempchat-${roomCode}.${format}`;
-      document.body.appendChild(a);
-      a.click();
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `tempchat-${roomCode}.${format}`;
+      document.body.appendChild(anchor);
+      anchor.click();
       window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      document.body.removeChild(anchor);
 
       setSuccess(true);
-      setTimeout(() => {
-        setOpen(false);
+      toast({ title: "Chat exported", variant: "success" });
+      window.setTimeout(() => {
+        onOpenChange(false);
         setSuccess(false);
-      }, 1500);
-    } catch (error) {
-      console.error("Export error:", error);
-      alert("Failed to export chat. Please try again.");
+      }, 900);
+    } catch {
+      toast({
+        title: "Export failed",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
-  }, [roomCode, format]);
+  }, [format, onOpenChange, roomCode]);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Download className="h-4 w-4 mr-2" />
-          Export
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-2xl">
         <DialogHeader>
-          <DialogTitle>Export Chat</DialogTitle>
+          <DialogTitle>Export chat</DialogTitle>
           <DialogDescription>
             Download your chat history before the room expires.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 py-2">
           <div className="text-sm text-muted-foreground">
             {messageCount} message{messageCount !== 1 ? "s" : ""} to export
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <button
+              type="button"
+              aria-pressed={format === "json"}
               onClick={() => setFormat("json")}
-              className={`p-4 rounded-lg border-2 text-left transition-all ${
+              className={cn(
+                "min-h-24 rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 format === "json"
-                  ? "border-indigo-500 bg-indigo-50"
-                  : "border-gray-200 hover:border-gray-300"
-              }`}
+                  ? "border-primary bg-primary/10"
+                  : "border-border bg-background hover:bg-accent"
+              )}
             >
-              <FileJson className="h-6 w-6 mb-2 text-indigo-600" />
+              <FileJson className="mb-2 h-6 w-6 text-primary" aria-hidden="true" />
               <div className="font-medium">JSON</div>
-              <div className="text-xs text-gray-500">Machine readable</div>
+              <div className="text-xs text-muted-foreground">Machine readable</div>
             </button>
 
             <button
+              type="button"
+              aria-pressed={format === "txt"}
               onClick={() => setFormat("txt")}
-              className={`p-4 rounded-lg border-2 text-left transition-all ${
+              className={cn(
+                "min-h-24 rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 format === "txt"
-                  ? "border-indigo-500 bg-indigo-50"
-                  : "border-gray-200 hover:border-gray-300"
-              }`}
+                  ? "border-primary bg-primary/10"
+                  : "border-border bg-background hover:bg-accent"
+              )}
             >
-              <FileText className="h-6 w-6 mb-2 text-indigo-600" />
+              <FileText className="mb-2 h-6 w-6 text-primary" aria-hidden="true" />
               <div className="font-medium">Text</div>
-              <div className="text-xs text-gray-500">Human readable</div>
+              <div className="text-xs text-muted-foreground">Human readable</div>
             </button>
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
+        <DialogFooter className="gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
-          <Button onClick={handleExport} disabled={loading}>
+          <Button type="button" className="h-11" onClick={handleExport} disabled={loading}>
             {loading ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Exporting...
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                Exporting…
               </>
             ) : success ? (
               <>
-                <Check className="h-4 w-4 mr-2" />
+                <Check className="mr-2 h-4 w-4" aria-hidden="true" />
                 Done!
               </>
             ) : (
               <>
-                <Download className="h-4 w-4 mr-2" />
+                <Download className="mr-2 h-4 w-4" aria-hidden="true" />
                 Download
               </>
             )}

@@ -1,7 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { NextRequest } from "next/server";
+import { and, eq, isNull } from "drizzle-orm";
 import { messages } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { requireDb, requireActiveMember, requireActiveRoom } from "@/lib/api/room-auth";
+import { handleApiError, noStoreJson } from "@/lib/api/http";
+import { ApiError } from "@/lib/api/errors";
+import { uuidSchema } from "@/lib/validation";
+import { buildMessageDTOWithReply, cleanupMessageFiles, softDeleteValues } from "@/lib/api/message-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -10,37 +14,56 @@ export async function POST(
   { params }: { params: Promise<{ code: string; id: string }> }
 ) {
   try {
-    if (!db) {
-      return NextResponse.json({ error: "Database not configured" }, { status: 500 });
+    const database = requireDb();
+    const { code, id } = await params;
+    const room = await requireActiveRoom(code);
+    if (!uuidSchema.safeParse(id).success) {
+      throw new ApiError(404, "MESSAGE_NOT_FOUND", "Message not found");
     }
 
-    const { id } = await params;
+    let rawBody: unknown = {};
+    try {
+      rawBody = await request.json();
+    } catch {
+      rawBody = {};
+    }
+    const body = rawBody && typeof rawBody === "object" ? (rawBody as { userId?: unknown }) : {};
+    const userId = typeof body.userId === "string" ? body.userId : undefined;
+    if (userId !== undefined) {
+      if (!uuidSchema.safeParse(userId).success) {
+        throw new ApiError(400, "INVALID_INPUT", "Invalid userId");
+      }
+      await requireActiveMember(room.id, userId);
+    }
 
-    const existingMessage = await db.query.messages.findFirst({
-      where: eq(messages.id, id),
+    const message = await database.query.messages.findFirst({
+      where: and(eq(messages.id, id), eq(messages.roomId, room.id), isNull(messages.deletedAt)),
     });
+    if (!message) throw new ApiError(404, "MESSAGE_NOT_FOUND", "Message not found");
 
-    if (!existingMessage) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 });
+    const now = new Date();
+    const views = (message.viewCount ?? 0) + 1;
+    if ((message.maxViews ?? 0) > 0 && views >= (message.maxViews ?? 0)) {
+      await database
+        .update(messages)
+        .set({ ...softDeleteValues(now), viewCount: views })
+        .where(eq(messages.id, message.id));
+      await cleanupMessageFiles(database, message.id);
+      return noStoreJson({ deleted: true, views });
     }
 
-    const currentViews = (existingMessage.viewCount || 0) + 1;
-    const maxViews = existingMessage.maxViews || 0;
-
-    if (maxViews > 0 && currentViews >= maxViews) {
-      await db.delete(messages).where(eq(messages.id, id));
-      return NextResponse.json({ deleted: true, views: currentViews });
-    }
-
-    const updatedMessage = await db
+    const updated = await database
       .update(messages)
-      .set({ viewCount: currentViews })
-      .where(eq(messages.id, id))
+      .set({ viewCount: views, updatedAt: now })
+      .where(eq(messages.id, message.id))
       .returning();
-
-    return NextResponse.json({ views: currentViews, deleted: false, message: updatedMessage[0] });
+    const saved = updated[0];
+    return noStoreJson({
+      deleted: false,
+      views,
+      message: saved ? await buildMessageDTOWithReply(database, saved) : null,
+    });
   } catch (error) {
-    console.error("View track error:", error);
-    return NextResponse.json({ error: "Failed to track view" }, { status: 500 });
+    return handleApiError(error);
   }
 }

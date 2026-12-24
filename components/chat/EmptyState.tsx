@@ -1,29 +1,65 @@
 "use client";
 
-export function EmptyState({ code, copied, onCopyCode }: { code: string; copied: boolean; onCopyCode: () => void }) {
+import { useState } from "react";
+import { Check, Copy, MessageSquarePlus, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { formatCode } from "@/lib/code-generator";
+import { toast } from "@/components/ui/toaster";
+
+interface EmptyStateProps {
+  code: string;
+  onInvite?: () => void;
+}
+
+export function EmptyState({ code, onInvite }: EmptyStateProps) {
+  const [copied, setCopied] = useState(false);
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast({
+        title: "Clipboard unavailable",
+        description: `Room code: ${formatCode(code)}`,
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
-    <div className="flex flex-col items-center justify-center h-full text-center py-16">
-      <div className="w-24 h-24 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center mb-6 border border-indigo-200 shadow-lg">
-        <svg className="h-12 w-12 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-        </svg>
+    <div className="flex min-h-full flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <MessageSquarePlus className="h-8 w-8" aria-hidden="true" />
       </div>
-      <h3 className="text-xl font-semibold text-gray-800 mb-3">Start the conversation</h3>
-      <p className="text-sm text-gray-500 max-w-xs leading-relaxed">Be the first to send a message! Share the room code with friends to chat together.</p>
-      <div className="mt-6 flex items-center gap-2 px-4 py-2 bg-indigo-50 rounded-full border border-indigo-200">
-        <span className="font-mono text-gray-800 font-bold">{code}</span>
-        <button onClick={onCopyCode} className="ml-2 p-1 hover:bg-indigo-100 rounded transition-colors">
+      <h2 className="text-lg font-semibold">Start the conversation</h2>
+      <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+        Send a message or invite someone with the room code.
+      </p>
+      <div className="mt-5 flex items-center gap-1 rounded-full border border-border bg-card p-1 pl-4">
+        <span className="font-mono text-sm font-semibold tracking-wider">
+          {formatCode(code)}
+        </span>
+        <button
+          type="button"
+          onClick={copyCode}
+          aria-label={copied ? "Room code copied" : "Copy room code"}
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {copied ? (
-            <svg className="h-4 w-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
+            <Check className="h-4 w-4 text-primary" aria-hidden="true" />
           ) : (
-            <svg className="h-4 w-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
+            <Copy className="h-4 w-4" aria-hidden="true" />
           )}
         </button>
       </div>
+      {onInvite && (
+        <Button type="button" className="mt-4 h-11" onClick={onInvite}>
+          <UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />
+          Invite people
+        </Button>
+      )}
     </div>
   );
 }

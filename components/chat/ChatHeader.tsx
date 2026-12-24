@@ -1,151 +1,186 @@
 "use client";
 
-import { MessageSquare, Users, Clock, Copy, CheckCheck, Settings, MoreVertical, Pin, Hash, LogOut, Timer, Ghost } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { formatTime, cn } from "@/lib/utils";
+import { useMemo, useState } from "react";
+import { Check, Clock, Copy, UserPlus, Users } from "lucide-react";
+import { ChatMenu } from "@/components/chat/ChatMenu";
+import { useTimer } from "@/hooks/use-timer";
+import { formatCode } from "@/lib/code-generator";
+import { cn } from "@/lib/utils";
+import { toast } from "@/components/ui/toaster";
+import type { SyncStatus } from "@/hooks/use-room-sync";
+import type { PresenceUser } from "@/types/message";
 
-interface ChatHeaderProps {
-  code: string;
-  copied: boolean;
-  timeLeft: number;
-  userCount: number;
-  pinnedMessages: Set<string>;
-  currentMood: string | null;
-  selectedTimer: number;
-  isAnonymous: boolean;
-  onCopyCode: () => void;
-  onLeave: () => void;
-  onToggleSettings: () => void;
-  onToggleMenu: () => void;
-  menuOpen: boolean;
-  theme?: 'dark' | 'light' | 'gradient';
+export interface ChatHeaderProps {
+  roomCode: string;
+  expiresAt: string;
+  users: PresenceUser[];
+  connectionStatus: SyncStatus;
+  attachmentCount: number;
+  onInvite: () => void;
+  onOpenFiles: () => void;
+  onExport: () => void;
+  onSettings: () => void;
+  onLeave: () => Promise<void> | void;
+}
+
+function compactDuration(seconds: number): string {
+  if (seconds <= 0) return "Ended";
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  if (hours < 24) return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
+  const days = Math.floor(hours / 24);
+  const remainingHours = hours % 24;
+  return remainingHours > 0 ? `${days}d ${remainingHours}h` : `${days}d`;
+}
+
+function initials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "?"
+  );
 }
 
 export function ChatHeader({
-  code,
-  copied,
-  timeLeft,
-  userCount,
-  pinnedMessages,
-  currentMood,
-  selectedTimer,
-  isAnonymous,
-  onCopyCode,
+  roomCode,
+  expiresAt,
+  users,
+  connectionStatus,
+  attachmentCount,
+  onInvite,
+  onOpenFiles,
+  onExport,
+  onSettings,
   onLeave,
-  onToggleSettings,
-  onToggleMenu,
-  menuOpen,
-  theme = 'light',
 }: ChatHeaderProps) {
-  const isLight = theme === 'light';
-  
-  const headerBg = isLight 
-    ? "bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"
-    : theme === 'gradient'
-    ? "bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600"
-    : "bg-slate-800";
-  
-  const textColor = "text-white";
-  const mutedTextColor = "text-white/80";
+  const expiryDate = useMemo(() => new Date(expiresAt), [expiresAt]);
+  const { timeLeft, isExpiringSoon } = useTimer(expiryDate);
+  const [copied, setCopied] = useState(false);
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(roomCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+      toast({ title: "Room code copied", variant: "success" });
+    } catch {
+      toast({
+        title: "Clipboard unavailable",
+        description: `Room code: ${formatCode(roomCode)}`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const visibleUsers = users.slice(0, 3);
+  const statusLabel =
+    connectionStatus === "online"
+      ? "Connected"
+      : connectionStatus === "reconnecting"
+        ? "Reconnecting…"
+        : "Offline";
 
   return (
-    <header className={`${headerBg} px-4 py-3 flex items-center justify-between sticky top-0 z-40 shadow-lg`}>
-      <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-xl bg-white/20 backdrop-blur-lg flex items-center justify-center shadow-lg border border-white/20">
-          <MessageSquare className="h-5 w-5 text-white" />
-        </div>
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-lg text-white tracking-wide">TempChat</span>
-            {currentMood && (
-              <span className="text-lg animate-bounce" title="Your mood">{currentMood}</span>
-            )}
-          </div>
-          <button onClick={onCopyCode} className="flex items-center gap-1.5 text-xs text-white/80 hover:text-white transition-colors w-fit group">
-            <Hash className="h-3 w-3" />
-            <span className="font-mono font-bold tracking-wider">{code.slice(0, 3)}-{code.slice(3)}</span>
-            {copied ? (
-              <CheckCheck className="h-3.5 w-3.5 text-green-300" />
-            ) : (
-              <Copy className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-            )}
-          </button>
-        </div>
+    <header className="safe-top z-30 flex h-14 shrink-0 items-center justify-between gap-0.5 border-b border-border bg-card/95 px-1 backdrop-blur sm:gap-2 sm:px-4">
+      <div className="flex min-w-0 items-center gap-0.5 sm:gap-2">
+        <button
+          type="button"
+          onClick={copyCode}
+          aria-label="Copy room code"
+          className="inline-flex h-11 min-w-0 items-center gap-1 rounded-xl px-1.5 font-mono text-[13px] font-semibold tracking-wide transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-1.5 sm:px-2 sm:text-sm"
+        >
+          <span className="truncate">{formatCode(roomCode)}</span>
+          {copied ? (
+            <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+          ) : (
+            <Copy className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          )}
+        </button>
+        <span
+          className={cn(
+            "inline-flex h-11 shrink-0 items-center gap-0.5 px-0.5 text-[11px] tabular-nums sm:gap-1 sm:px-1 sm:text-xs",
+            isExpiringSoon ? "text-destructive" : "text-muted-foreground"
+          )}
+          title={`Room expires in ${compactDuration(timeLeft)}`}
+        >
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+          <span suppressHydrationWarning>{compactDuration(timeLeft)}</span>
+        </span>
       </div>
 
-      <div className="flex items-center gap-2">
-        <div className={cn(
-          "flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full transition-all backdrop-blur-lg",
-          timeLeft < 300 ? "bg-red-500/80 text-white animate-pulse shadow-lg shadow-red-500/50" :
-          timeLeft < 3600 ? "bg-orange-500/80 text-white" : "bg-white/20 text-white backdrop-blur"
-        )}>
-          <Clock className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">{formatTime(timeLeft || 86400)}</span>
-          <span className="sm:hidden">{timeLeft < 3600 ? formatTime(timeLeft || 86400) : `${Math.floor(timeLeft / 3600)}h`}</span>
-        </div>
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+        <span
+          className="inline-flex h-11 w-4 shrink-0 items-center justify-center sm:w-5"
+          title={statusLabel}
+        >
+          <span
+            className={cn(
+              "h-2 w-2 rounded-full",
+              connectionStatus === "online"
+                ? "bg-emerald-500"
+                : connectionStatus === "reconnecting"
+                  ? "motion-safe:animate-pulse bg-amber-500"
+                  : "bg-destructive"
+            )}
+            aria-hidden="true"
+          />
+          <span className="sr-only">{statusLabel}</span>
+        </span>
 
-        <div className="flex items-center gap-1.5 text-xs text-white bg-white/10 backdrop-blur px-3 py-1.5 rounded-full border border-white/20">
-          <div className="relative">
-            <Users className="h-3.5 w-3.5 text-indigo-200" />
-            <span className="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+        <div
+          className="hidden items-center sm:flex"
+          title={`${users.length} active participant${users.length === 1 ? "" : "s"}`}
+          aria-label={`${users.length} active participant${users.length === 1 ? "" : "s"}`}
+        >
+          <div className="flex -space-x-2">
+            {visibleUsers.map((user) => (
+              <span
+                key={user.id}
+                className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-muted text-[10px] font-semibold text-muted-foreground"
+                title={user.nickname}
+              >
+                {initials(user.nickname)}
+              </span>
+            ))}
           </div>
-          <span className="font-medium">{userCount}</span>
-          <span className="hidden sm:inline text-white/60">online</span>
+          <span className="ml-1.5 inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
+            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+            {users.length}
+          </span>
         </div>
 
-        {pinnedMessages.size > 0 && (
-          <Button variant="ghost" size="icon" className="relative bg-amber-500/80 hover:bg-amber-500 text-white backdrop-blur">
-            <Pin className="h-4 w-4" />
-            <span className="absolute -top-1 -right-1 w-4 h-4 bg-white text-amber-600 text-[10px] rounded-full flex items-center justify-center font-bold shadow-lg">
-              {pinnedMessages.size}
-            </span>
-          </Button>
-        )}
+        <span
+          className="inline-flex h-11 items-center gap-1 px-0.5 text-[11px] tabular-nums text-muted-foreground sm:hidden"
+          aria-label={`${users.length} active participant${users.length === 1 ? "" : "s"}`}
+        >
+          <Users className="h-3.5 w-3.5" aria-hidden="true" />
+          {users.length}
+        </span>
 
-        <Button variant="ghost" size="icon" onClick={onToggleSettings} className="hover:bg-white/20 text-white backdrop-blur">
-          <Settings className="h-4 w-4" />
-        </Button>
+        <button
+          type="button"
+          onClick={onInvite}
+          aria-label="Invite people"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto sm:px-3"
+        >
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Invite</span>
+        </button>
 
-        <div className="relative lg:hidden">
-          <Button variant="ghost" size="icon" onClick={onToggleMenu} className="hover:bg-white/20 text-white backdrop-blur">
-            <MoreVertical className="h-4 w-4" />
-          </Button>
-          {menuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-gray-200 p-3 z-50 animate-in slide-in-from-top-2">
-              <div className="px-3 py-3 border-b border-gray-100 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl mb-2">
-                <p className="text-xs text-gray-500 font-medium">Room Code</p>
-                <p className="font-mono font-bold text-lg text-indigo-600 tracking-wider">{code}</p>
-              </div>
-              <div className="py-3 space-y-2">
-                <div className="flex items-center gap-3 px-3 py-2 text-sm text-gray-700 bg-gray-50 rounded-lg">
-                  <Clock className="h-4 w-4 text-orange-500" /> 
-                  <span>Expires in {formatTime(timeLeft || 86400)}</span>
-                </div>
-                <div className="flex items-center gap-3 px-3 py-2 text-sm text-gray-700 bg-gray-50 rounded-lg">
-                  <Users className="h-4 w-4 text-indigo-500" /> 
-                  <span>{userCount} participant{userCount !== 1 ? "s" : ""}</span>
-                </div>
-                {selectedTimer > 0 && (
-                  <div className="flex items-center gap-3 px-3 py-2 text-sm text-red-600 bg-red-50 rounded-lg">
-                    <Timer className="h-4 w-4" /> 
-                    <span>{selectedTimer}s self-destruct</span>
-                  </div>
-                )}
-                {isAnonymous && (
-                  <div className="flex items-center gap-3 px-3 py-2 text-sm text-purple-600 bg-purple-50 rounded-lg">
-                    <Ghost className="h-4 w-4" /> 
-                    <span>Anonymous mode</span>
-                  </div>
-                )}
-              </div>
-              <div className="border-t border-gray-100 pt-3 mt-2">
-                <Button variant="ghost" className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700" onClick={onLeave}>
-                  <LogOut className="h-4 w-4 mr-2" /> Leave Room
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
+        <ChatMenu
+          attachmentCount={attachmentCount}
+          onInvite={onInvite}
+          onOpenFiles={onOpenFiles}
+          onExport={onExport}
+          onSettings={onSettings}
+          onLeave={onLeave}
+        />
       </div>
     </header>
   );
