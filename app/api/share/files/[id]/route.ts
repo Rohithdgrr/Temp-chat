@@ -38,6 +38,7 @@ export async function GET(
       name: file.name,
       disposition: disposition === "inline" ? "inline" : "attachment",
       mime: file.mime,
+      baseUrl: request.nextUrl.origin,
     });
     const response = NextResponse.redirect(url, 302);
     response.headers.set("Cache-Control", "private, no-store");

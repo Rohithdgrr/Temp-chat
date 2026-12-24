@@ -10,7 +10,7 @@ import { createDownloadUrl } from "@/lib/r2/presign";
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -33,6 +33,7 @@ export async function GET(
       name: file.name,
       disposition: "attachment",
       mime: file.mime,
+      baseUrl: request.nextUrl.origin,
     });
     const response = NextResponse.redirect(url, 302);
     response.headers.set("Cache-Control", "private, no-store");
