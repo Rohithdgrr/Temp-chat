@@ -1,276 +1,314 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Copy, Check, Loader2, Users, Clock, MessageSquare, Minus, Plus } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Clock,
+  Loader2,
+  Minus,
+  Plus,
+  Users,
+  Zap,
+} from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { EXPIRY_OPTIONS } from "@/lib/constants";
-import { QRCodeSVG } from "qrcode.react";
+import { ApiClientError, apiFetch, jsonBody } from "@/lib/client/api";
+import { saveRoomIdentity } from "@/lib/client/identity";
+import { cn } from "@/lib/utils";
 
-function CreatePageContent() {
+interface CreateResponse {
+  code: string;
+  userId: string;
+  nickname: string;
+  expiresAt: string;
+  maxUsers: number;
+}
+
+const EXPIRY_ICONS: Record<number, typeof Clock> = {
+  60: Zap,
+  1440: Clock,
+  10080: CalendarDays,
+};
+
+const USER_PRESETS = [2, 5, 10, 31];
+
+export default function CreatePage() {
   const router = useRouter();
-  const [step, setStep] = useState<"form" | "waiting">("form");
   const [nickname, setNickname] = useState("");
-  const [expiry, setExpiry] = useState(1440);
+  const [expiry, setExpiry] = useState<number>(1440);
   const [maxUsers, setMaxUsers] = useState(31);
-  const [code, setCode] = useState("");
-  const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const selectedExpiry = EXPIRY_OPTIONS.find(opt => opt.value === expiry);
-  const shareUrl = typeof window !== "undefined" && code 
-    ? `${window.location.origin}/join?code=${code}`
-    : "";
+  const selectedExpiry = EXPIRY_OPTIONS.find((opt) => opt.value === expiry);
 
-  const handleCreate = async () => {
+  const handleCreate = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch("/api/rooms/create", {
+      const trimmed = nickname.trim();
+      const data = await apiFetch<CreateResponse>("/api/rooms/create", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nickname: nickname || "Guest", expiryMinutes: expiry, maxUsers }),
+        ...jsonBody({
+          ...(trimmed ? { nickname: trimmed } : {}),
+          expiryMinutes: expiry,
+          maxUsers,
+        }),
       });
 
-      if (!response.ok) throw new Error("Failed to create room");
-
-      const data = await response.json();
-      setCode(data.code);
-      setStep("waiting");
-      localStorage.setItem("userId", data.userId);
+      saveRoomIdentity(data.code, {
+        userId: data.userId,
+        nickname: data.nickname,
+        expiresAt: data.expiresAt,
+      });
+      router.replace(`/chat/${data.code}?share=1`);
     } catch (err) {
-      console.error("Create room error:", err);
-      setError("Failed to create room. Please try again.");
-    } finally {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Failed to create room. Please try again."
+      );
       setLoading(false);
     }
   };
 
-  const copyCode = async () => {
-    await navigator.clipboard.writeText(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const copyShareUrl = async () => {
-    await navigator.clipboard.writeText(shareUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const joinNow = () => {
-    router.push(`/chat/${code}`);
-  };
-
   const adjustMaxUsers = (delta: number) => {
-    setMaxUsers(prev => Math.min(31, Math.max(2, prev + delta)));
+    setMaxUsers((prev) => Math.min(31, Math.max(2, prev + delta)));
   };
 
-  if (step === "waiting" && code) {
-    const formattedCode = code.slice(0, 3) + "-" + code.slice(3);
+  return (
+    <div className="relative flex min-h-dvh flex-col bg-background text-foreground">
+      <div
+        className="bg-hero-glow pointer-events-none fixed inset-0"
+        aria-hidden="true"
+      />
+      <div
+        className="bg-dot-pattern pointer-events-none fixed inset-0 opacity-60 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_30%,#000_30%,transparent_100%)]"
+        aria-hidden="true"
+      />
 
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-white flex items-center justify-center p-4">
-        <Card className="w-full max-w-md border-0 shadow-2xl">
-          <CardHeader className="text-center pb-2">
-            <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <MessageSquare className="h-8 w-8 text-indigo-600" />
+      <header className="safe-top relative z-10 mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
+        <Link
+          href="/"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border/70 bg-card/80 px-3 text-sm font-medium text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back
+        </Link>
+        <Link
+          href="/"
+          className="hidden items-center gap-2 font-bold tracking-tight sm:inline-flex"
+        >
+          <BrandMark size="sm" />
+          <span>TempChat</span>
+        </Link>
+        <ThemeToggle />
+      </header>
+
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-6 pt-1">
+        <Card className="w-full max-w-md overflow-hidden rounded-3xl border-border/80 bg-card/95 shadow-elevated backdrop-blur">
+          <div className="primary-gradient h-1 w-full" aria-hidden="true" />
+          <CardHeader className="space-y-2.5 px-6 pb-2 pt-5 text-center sm:px-7">
+            <div className="mx-auto">
+              <BrandMark size="lg" className="shadow-glow" />
             </div>
-            <CardTitle className="text-2xl">Share this code</CardTitle>
+            <div className="space-y-1">
+              <CardTitle className="text-2xl tracking-tight">
+                Create a Room
+              </CardTitle>
+              <CardDescription>
+                Instant, private, and auto-expiring. No account needed.
+              </CardDescription>
+            </div>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-center gap-4">
-              <div className="bg-gray-900 text-white rounded-xl px-6 py-4">
-                <span className="text-3xl font-mono font-bold tracking-wider">
-                  {formattedCode}
-                </span>
+
+          <CardContent className="px-6 pb-6 pt-2 sm:px-7">
+            <form onSubmit={handleCreate} className="space-y-4">
+              <div className="space-y-2">
+                <label
+                  htmlFor="create-nickname"
+                  className="text-sm font-semibold text-foreground"
+                >
+                  Your Name{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (optional)
+                  </span>
+                </label>
+                <Input
+                  id="create-nickname"
+                  placeholder="Guest"
+                  value={nickname}
+                  onChange={(event) => setNickname(event.target.value)}
+                  maxLength={50}
+                  autoComplete="nickname"
+                  className="h-12 text-base"
+                  disabled={loading}
+                />
               </div>
-              <Button variant="outline" size="icon" onClick={copyCode} className="shrink-0 h-12 w-12">
-                {copied ? (
-                  <Check className="h-5 w-5 text-green-600" />
+
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-semibold text-foreground">
+                  Room Duration
+                </legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {EXPIRY_OPTIONS.map((option) => {
+                    const active = expiry === option.value;
+                    const Icon = EXPIRY_ICONS[option.value] ?? Clock;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setExpiry(option.value)}
+                        disabled={loading}
+                        className={cn(
+                          "group flex flex-col items-center rounded-2xl border p-3 text-center transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:p-3.5",
+                          active
+                            ? "border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary/20"
+                            : "border-border/80 bg-background/60 text-foreground hover:border-primary/40 hover:bg-accent/70"
+                        )}
+                      >
+                        <Icon
+                          className={cn(
+                            "mb-1.5 h-4 w-4 transition-colors",
+                            active
+                              ? "text-primary"
+                              : "text-muted-foreground group-hover:text-foreground"
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span className="block text-xs font-bold sm:text-[13px]">
+                          {option.label}
+                        </span>
+                        <span className="mt-0.5 hidden text-[10px] leading-snug text-muted-foreground sm:block">
+                          {option.description}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-foreground">
+                    Max Participants
+                  </span>
+                  <div className="flex items-center gap-1" role="group" aria-label="Quick participant presets">
+                    {USER_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setMaxUsers(preset)}
+                        disabled={loading}
+                        className={cn(
+                          "rounded-lg px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          maxUsers === preset
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+                        )}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-muted/45 p-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-11 w-11 shrink-0 rounded-xl bg-card"
+                    onClick={() => adjustMaxUsers(-1)}
+                    disabled={loading || maxUsers <= 2}
+                    aria-label="Decrease max participants"
+                  >
+                    <Minus className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  <div className="flex items-center justify-center gap-2">
+                    <Users className="h-5 w-5 text-primary" aria-hidden="true" />
+                    <span className="font-mono text-2xl font-bold tabular-nums text-foreground">
+                      {maxUsers}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-11 w-11 shrink-0 rounded-xl bg-card"
+                    onClick={() => adjustMaxUsers(1)}
+                    disabled={loading || maxUsers >= 31}
+                    aria-label="Increase max participants"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+                <p className="text-center text-xs text-muted-foreground">
+                  {maxUsers - 1}{" "}
+                  {maxUsers - 1 === 1 ? "friend can join" : "friends can join"}{" "}
+                  you
+                </p>
+              </div>
+
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive"
+                >
+                  {error}
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                className="primary-gradient h-12 w-full border-0 text-base text-white shadow-glow hover:opacity-95"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <Loader2
+                      className="mr-2 h-4 w-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    Creating…
+                  </>
                 ) : (
-                  <Copy className="h-5 w-5" />
+                  "Create Room"
                 )}
               </Button>
-            </div>
 
-            <Button onClick={joinNow} className="w-full bg-indigo-600 hover:bg-indigo-700 h-12 text-lg">
-              Open Chat Room
-            </Button>
-
-            <div className="border-t pt-6 space-y-4">
-              <p className="text-sm text-gray-500 text-center">Scan with your phone:</p>
-              <div className="flex justify-center">
-                <div className="bg-white p-4 rounded-2xl border shadow-sm">
-                  <QRCodeSVG
-                    value={shareUrl}
-                    size={180}
-                    level="M"
-                    includeMargin
-                    bgColor="#ffffff"
-                    fgColor="#1f2937"
-                  />
-                </div>
+              <div className="flex items-center justify-center gap-3 rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  Expires in {selectedExpiry?.label.toLowerCase()}
+                </span>
+                <span className="text-border" aria-hidden="true">•</span>
+                <span>Up to {maxUsers} people</span>
               </div>
-            </div>
 
-            <div className="border-t pt-6">
-              <p className="text-sm text-gray-500 text-center mb-3">Or share this link:</p>
-              <div className="flex gap-2">
-                <Input value={shareUrl} readOnly className="text-sm" />
-                <Button variant="outline" size="icon" onClick={copyShareUrl}>
-                  {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-2 text-indigo-600">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-indigo-500"></span>
-              </span>
-              <span className="text-sm font-medium">Waiting for someone to join...</span>
-            </div>
-
-            <div className="bg-gray-50 rounded-xl p-4 text-center">
-              <p className="text-sm text-gray-600">
-                Share the code or link with your friends. {maxUsers - 1} more can join!
+              <p className="text-center text-xs text-muted-foreground">
+                Already have a code?{" "}
+                <Link
+                  href="/join"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  Join a room
+                </Link>
               </p>
-            </div>
-
-            <Link href="/" className="block">
-              <Button variant="ghost" className="w-full text-gray-500">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Home
-              </Button>
-            </Link>
+            </form>
           </CardContent>
         </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-white to-gray-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <Link href="/" className="flex items-center text-gray-500 hover:text-gray-900 mb-4 transition-colors">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </Link>
-          <div className="text-center">
-            <div className="w-14 h-14 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <MessageSquare className="h-7 w-7 text-indigo-600" />
-            </div>
-            <CardTitle className="text-2xl">Create a Room</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Your Name (optional)</label>
-            <Input
-              placeholder="Enter your name"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              maxLength={50}
-              className="h-12"
-            />
-          </div>
-
-          <div className="space-y-3">
-            <label className="text-sm font-medium text-gray-700">Room Duration</label>
-            <div className="grid grid-cols-3 gap-3">
-              {EXPIRY_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  onClick={() => setExpiry(option.value)}
-                  className={`p-4 rounded-xl border-2 text-center transition-all ${
-                    expiry === option.value
-                      ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                      : "border-gray-200 hover:border-gray-300"
-                  }`}
-                >
-                  <div className="font-semibold">{option.label}</div>
-                  <div className="text-xs text-gray-500 mt-1">{option.description}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <label className="text-sm font-medium text-gray-700">Max Participants</label>
-            <div className="flex items-center justify-center gap-4 p-4 bg-gray-50 rounded-xl">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => adjustMaxUsers(-1)}
-                disabled={maxUsers <= 2}
-              >
-                <Minus className="h-4 w-4" />
-              </Button>
-              <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-indigo-600" />
-                <span className="text-2xl font-bold text-indigo-600">{maxUsers}</span>
-              </div>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => adjustMaxUsers(1)}
-                disabled={maxUsers >= 31}
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
-            </div>
-            <p className="text-xs text-gray-500 text-center">
-              {maxUsers - 1} friends can join you
-            </p>
-          </div>
-
-          {error && (
-            <div className="p-3 rounded-lg bg-red-50 text-red-600 text-sm text-center">
-              {error}
-            </div>
-          )}
-
-          <Button
-            onClick={handleCreate}
-            className="w-full h-12 bg-indigo-600 hover:bg-indigo-700"
-            disabled={loading}
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Creating...
-              </>
-            ) : (
-              "Create Room"
-            )}
-          </Button>
-
-          <div className="flex items-center justify-center gap-2 text-xs text-gray-500">
-            <Clock className="h-3 w-3" />
-            <span>Room will expire in {selectedExpiry?.label.toLowerCase()}</span>
-          </div>
-        </CardContent>
-      </Card>
+      </main>
     </div>
-  );
-}
-
-export default function CreatePage() {
-  return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-      </div>
-    }>
-      <CreatePageContent />
-    </Suspense>
   );
 }

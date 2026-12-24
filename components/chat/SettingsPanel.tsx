@@ -1,263 +1,224 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { X, Settings, Volume2, MessageSquare, FileText, Share2, Copy, MessageCircle, Sun, Moon, Type, Palette, Layout, Check } from "lucide-react";
+import Link from "next/link";
+import { HelpCircle, MessageSquare, Monitor, Moon, Sun, Volume2 } from "lucide-react";
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { playBeep } from "@/lib/client/sound";
+import type { AppSettings, ThemePreference } from "@/lib/client/settings";
+import { formatCode } from "@/lib/code-generator";
 import { cn } from "@/lib/utils";
 
-type Theme = "dark" | "light" | "gradient";
-type FontFamily = "sans" | "serif" | "mono";
-type BubbleStyle = "rounded" | "square" | "modern";
-
-interface SettingsPanelProps {
+export interface SettingsPanelProps {
   open: boolean;
   onClose: () => void;
-  soundEnabled: boolean;
-  onToggleSound: () => void;
-  compactMode: boolean;
-  onToggleCompact: () => void;
-  fontSize: 'sm' | 'md' | 'lg';
-  onFontSizeChange: (size: 'sm' | 'md' | 'lg') => void;
+  settings: AppSettings;
+  onChange: (patch: Partial<AppSettings>) => void;
   roomCode: string;
-  onLeave: () => void;
-  theme: Theme;
-  onThemeChange: (theme: Theme) => void;
-  fontFamily: FontFamily;
-  onFontFamilyChange: (font: FontFamily) => void;
-  bubbleStyle: BubbleStyle;
-  onBubbleStyleChange: (style: BubbleStyle) => void;
+  expiresAt: string;
+}
+
+function ToggleRow({
+  id,
+  label,
+  description,
+  icon,
+  checked,
+  onToggle,
+}: {
+  id: string;
+  label: string;
+  description: string;
+  icon: React.ReactNode;
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-background/70 p-3.5">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-foreground">
+            <span id={`${id}-label`}>{label}</span>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={`${id}-label`}
+        onClick={onToggle}
+        className={cn(
+          "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          checked
+            ? "border-primary bg-primary"
+            : "border-border bg-muted"
+        )}
+      >
+        <span
+          className={cn(
+            "inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform",
+            checked ? "translate-x-6" : "translate-x-1"
+          )}
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+  );
+}
+
+const THEME_OPTIONS: {
+  value: ThemePreference;
+  label: string;
+  icon: typeof Sun;
+}[] = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
+];
+
+function formatExpiry(iso: string): string {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
 }
 
 export function SettingsPanel({
   open,
   onClose,
-  soundEnabled,
-  onToggleSound,
-  compactMode,
-  onToggleCompact,
-  fontSize,
-  onFontSizeChange,
+  settings,
+  onChange,
   roomCode,
-  onLeave,
-  theme,
-  onThemeChange,
-  fontFamily,
-  onFontFamilyChange,
-  bubbleStyle,
-  onBubbleStyleChange,
+  expiresAt,
 }: SettingsPanelProps) {
-  if (!open) return null;
-
-  const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/chat/${roomCode}` : '';
-
-  const themes: { value: Theme; label: string; icon: typeof Sun; preview: string }[] = [
-    { value: "dark", label: "Dark", icon: Moon, preview: "bg-slate-900" },
-    { value: "gradient", label: "Gradient", icon: Palette, preview: "bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600" },
-    { value: "light", label: "Light", icon: Sun, preview: "bg-gray-100" },
-  ];
-
-  const fonts: { value: FontFamily; label: string; sample: string }[] = [
-    { value: "sans", label: "Sans", sample: "Aa" },
-    { value: "serif", label: "Serif", sample: "Aa" },
-    { value: "mono", label: "Mono", sample: "Aa" },
-  ];
-
-  const bubbleStyles: { value: BubbleStyle; label: string; description: string }[] = [
-    { value: "rounded", label: "Rounded", description: "Soft, friendly edges" },
-    { value: "modern", label: "Modern", description: "Clean, contemporary look" },
-    { value: "square", label: "Square", description: "Bold, structured design" },
-  ];
-
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-slate-900/95 backdrop-blur-xl rounded-2xl w-full max-w-md p-5 max-h-[85vh] overflow-y-auto border border-white/10 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-lg text-white flex items-center gap-2">
-            <Settings className="h-5 w-5 text-indigo-400" />
-            Settings
-          </h3>
-          <Button variant="ghost" size="icon" onClick={onClose} className="hover:bg-white/10 text-white/70 hover:text-white">
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-
-        <div className="space-y-6">
-          {/* Theme Section */}
-          <div className="p-4 bg-white/5 rounded-xl border border-white/10">
-            <div className="flex items-center gap-2 mb-3">
-              <Palette className="h-4 w-4 text-indigo-400" />
-              <span className="text-sm text-white/80 font-medium">Theme</span>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              {themes.map((t) => (
-                <button
-                  key={t.value}
-                  onClick={() => onThemeChange(t.value)}
-                  className={cn(
-                    "flex flex-col items-center gap-2 p-3 rounded-xl transition-all",
-                    theme === t.value ? "bg-indigo-500/30 border-2 border-indigo-500" : "bg-white/5 border-2 border-transparent hover:border-white/20"
-                  )}
-                >
-                  <div className={cn("w-10 h-10 rounded-full flex items-center justify-center", t.preview)}>
-                    {theme === t.value && <Check className="h-5 w-5 text-white" />}
-                  </div>
-                  <span className="text-xs text-white/80">{t.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Font Family */}
-          <div className="p-4 bg-white/5 rounded-xl border border-white/10">
-            <div className="flex items-center gap-2 mb-3">
-              <Type className="h-4 w-4 text-purple-400" />
-              <span className="text-sm text-white/80 font-medium">Font Style</span>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              {fonts.map((f) => (
-                <button
-                  key={f.value}
-                  onClick={() => onFontFamilyChange(f.value)}
-                  className={cn(
-                    "p-3 rounded-xl transition-all text-center",
-                    fontFamily === f.value ? "bg-purple-500/30 border-2 border-purple-500" : "bg-white/5 border-2 border-transparent hover:border-white/20"
-                  )}
-                >
-                  <span className={cn(
-                    "text-xl font-bold text-white block mb-1",
-                    f.value === "serif" && "font-serif",
-                    f.value === "mono" && "font-mono"
-                  )}>{f.sample}</span>
-                  <span className="text-xs text-white/60">{f.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Bubble Style */}
-          <div className="p-4 bg-white/5 rounded-xl border border-white/10">
-            <div className="flex items-center gap-2 mb-3">
-              <Layout className="h-4 w-4 text-pink-400" />
-              <span className="text-sm text-white/80 font-medium">Bubble Style</span>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              {bubbleStyles.map((b) => (
-                <button
-                  key={b.value}
-                  onClick={() => onBubbleStyleChange(b.value)}
-                  className={cn(
-                    "p-3 rounded-xl transition-all text-center",
-                    bubbleStyle === b.value ? "bg-pink-500/30 border-2 border-pink-500" : "bg-white/5 border-2 border-transparent hover:border-white/20"
-                  )}
-                >
-                  <div className={cn(
-                    "w-12 h-8 mx-auto mb-2",
-                    b.value === "rounded" && "rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-500",
-                    b.value === "modern" && "rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500",
-                    b.value === "square" && "rounded-lg bg-gradient-to-br from-indigo-500 to-purple-500"
-                  )} />
-                  <span className="text-xs text-white/80 block">{b.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Font Size */}
-          <div className="p-4 bg-white/5 rounded-xl border border-white/10">
-            <div className="flex items-center gap-2 mb-3">
-              <FileText className="h-4 w-4 text-amber-400" />
-              <span className="text-sm text-white/80 font-medium">Font Size</span>
-            </div>
-            <div className="flex gap-2">
-              {(['sm', 'md', 'lg'] as const).map((size) => (
-                <Button
-                  key={size}
-                  variant={fontSize === size ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => onFontSizeChange(size)}
-                  className={cn(
-                    "flex-1",
-                    fontSize === size ? "bg-gradient-to-r from-amber-500 to-orange-500" : "border-white/20 text-white/80 hover:bg-white/10"
-                  )}
-                >
-                  <span className={cn(size === 'sm' && "text-xs", size === 'md' && "text-sm", size === 'lg' && "text-base")}>
-                    {size === 'sm' ? 'Small' : size === 'md' ? 'Medium' : 'Large'}
-                  </span>
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* Sound Effects */}
-          <div className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/10">
-            <span className="text-sm text-white/80 flex items-center gap-2">
-              <Volume2 className="h-4 w-4 text-indigo-400" />
-              Sound effects
-            </span>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={onToggleSound}
-              className={soundEnabled ? "bg-indigo-500/20 border-indigo-500/50 text-indigo-300" : "border-white/20 text-white/60"}
+    <Sheet open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
+      <SheetContent side="auto">
+        <SheetHeader>
+          <SheetTitle>Settings</SheetTitle>
+          <SheetDescription>Preferences are saved on this device.</SheetDescription>
+        </SheetHeader>
+        <SheetBody className="space-y-4">
+          <section className="space-y-2.5" aria-labelledby="settings-theme-label">
+            <h2
+              id="settings-theme-label"
+              className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
             >
-              {soundEnabled ? "On" : "Off"}
-            </Button>
-          </div>
+              Appearance
+            </h2>
+            <div className="grid grid-cols-3 gap-2">
+              {THEME_OPTIONS.map((option) => {
+                const Icon = option.icon;
+                const active = settings.theme === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChange({ theme: option.value })}
+                    className={cn(
+                      "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl border text-xs font-semibold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      active
+                        ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/20"
+                        : "border-border/80 bg-background/70 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-          {/* Compact Mode */}
-          <div className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/10">
-            <span className="text-sm text-white/80 flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-purple-400" />
-              Compact mode
-            </span>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={onToggleCompact}
-              className={compactMode ? "bg-purple-500/20 border-purple-500/50 text-purple-300" : "border-white/20 text-white/60"}
-            >
-              {compactMode ? "On" : "Off"}
-            </Button>
-          </div>
+          <section className="space-y-2.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Chat
+            </h2>
+            <ToggleRow
+              id="setting-sound"
+              label="Sound effects"
+              description="Play a soft beep for new messages."
+              icon={<Volume2 className="h-4 w-4" aria-hidden="true" />}
+              checked={settings.sound}
+              onToggle={() => {
+                const next = !settings.sound;
+                onChange({ sound: next });
+                if (next) playBeep();
+              }}
+            />
 
-          {/* Share Section */}
-          <div className="border-t border-white/10 pt-4">
-            <p className="text-sm text-white/60 mb-3 flex items-center gap-2">
-              <Share2 className="h-4 w-4 text-indigo-400" />
-              Share this room
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigator.clipboard.writeText(shareUrl)}
-                className="flex-1 border-white/20 text-white/80 hover:bg-white/10"
+            <ToggleRow
+              id="setting-compact"
+              label="Compact mode"
+              description="Tighter spacing between messages."
+              icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}
+              checked={settings.compact}
+              onToggle={() => onChange({ compact: !settings.compact })}
+            />
+
+            {settings.sound && (
+              <button
+                type="button"
+                onClick={() => playBeep()}
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-border/80 bg-background/70 px-3 text-xs font-semibold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Copy className="h-4 w-4 mr-1" /> Copy Link
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(shareUrl)}`, "_blank")}
-                className="flex-1 bg-green-500/20 border-green-500/50 hover:bg-green-500/30 text-green-300"
-              >
-                <MessageCircle className="h-4 w-4 mr-1" /> WhatsApp
-              </Button>
-            </div>
-          </div>
+                Play test sound
+              </button>
+            )}
+          </section>
 
-          {/* Leave Room */}
-          <div className="border-t border-white/10 pt-4">
-            <Button 
-              variant="destructive" 
-              className="w-full bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-600 hover:to-rose-600" 
-              onClick={onLeave}
+          <section
+            className="rounded-2xl border border-border/80 bg-muted/40 p-4 text-xs text-muted-foreground"
+            aria-labelledby="settings-room-label"
+          >
+            <h2
+              id="settings-room-label"
+              className="mb-2.5 text-xs font-bold uppercase tracking-wider"
             >
-              Leave Room
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
+              Room info
+            </h2>
+            <dl className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <dt>Code</dt>
+                <dd className="rounded-lg bg-card px-2 py-0.5 font-mono font-bold tracking-wider text-foreground shadow-sm">
+                  {formatCode(roomCode)}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt>Expires</dt>
+                <dd className="text-right font-medium text-foreground">
+                  {formatExpiry(expiresAt)}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <Link
+            href="/help"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border/80 bg-background/70 px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <HelpCircle className="h-4 w-4" aria-hidden="true" />
+            Help &amp; FAQ
+          </Link>
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
   );
 }

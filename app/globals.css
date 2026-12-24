@@ -4,26 +4,63 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 220 25% 98%;
+    --foreground: 224 44% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 224 44% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
+    --popover-foreground: 224 44% 11%;
+    --primary: 239 78% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 22% 94%;
+    --secondary-foreground: 224 38% 16%;
+    --muted: 220 20% 94.5%;
+    --muted-foreground: 220 14% 43%;
+    --accent: 226 42% 94%;
+    --accent-foreground: 234 55% 24%;
+    --destructive: 0 74% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 18% 89%;
+    --input: 220 18% 86%;
+    --ring: 239 78% 58%;
+    --radius: 0.85rem;
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: rgba(100, 116, 139, 0.35);
+    --in-oklab: ;
+    --in-oklch: ;
+    color-scheme: light;
+  }
+
+  .dark {
+    --background: 226 32% 6.5%;
+    --foreground: 220 28% 95%;
+    --card: 225 28% 10%;
+    --card-foreground: 220 28% 95%;
+    --popover: 225 28% 11%;
+    --popover-foreground: 220 28% 95%;
+    --primary: 235 90% 68%;
+    --primary-foreground: 226 45% 8%;
+    --secondary: 225 22% 16%;
+    --secondary-foreground: 220 24% 94%;
+    --muted: 225 22% 14.5%;
+    --muted-foreground: 220 16% 65%;
+    --accent: 228 24% 18%;
+    --accent-foreground: 224 40% 95%;
+    --destructive: 0 72% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 225 20% 18.5%;
+    --input: 225 20% 21%;
+    --ring: 235 90% 68%;
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: rgba(148, 163, 184, 0.3);
+    color-scheme: dark;
+  }
+
+  @supports (background: linear-gradient(in oklab, white, black)) {
+    :root {
+      --in-oklab: in oklab;
+      --in-oklch: in oklch;
+    }
   }
 }
 
@@ -31,50 +68,332 @@
   * {
     @apply border-border;
   }
+  html,
   body {
-    @apply bg-background text-foreground;
+    height: 100%;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    overflow-wrap: break-word;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background-color: hsl(var(--primary) / 0.22);
+    color: hsl(var(--foreground));
+  }
+  button,
+  a,
+  [role="button"],
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  textarea,
+  input {
+    font-size: 16px;
+  }
+  @media (min-width: 640px) {
+    textarea,
+    input {
+      font-size: inherit;
+    }
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
+
+@layer utilities {
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .safe-bottom {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .pb-safe {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .h-app {
+    height: var(--app-height, 100dvh);
+  }
+  .min-h-app {
+    min-height: var(--app-height, 100dvh);
+  }
+  .bg-grid-pattern {
+    background-image: linear-gradient(
+        to right,
+        hsl(var(--border) / 0.55) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        hsl(var(--border) / 0.55) 1px,
+        transparent 1px
+      );
+    background-size: 40px 40px;
+  }
+  .dark .bg-grid-pattern {
+    background-image: linear-gradient(
+        to right,
+        hsl(var(--border) / 0.42) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        hsl(var(--border) / 0.42) 1px,
+        transparent 1px
+      );
+  }
+  .bg-dot-pattern {
+    background-image: radial-gradient(
+      hsl(var(--foreground) / 0.08) 1px,
+      transparent 1px
+    );
+    background-size: 20px 20px;
+  }
+  .dark .bg-dot-pattern {
+    background-image: radial-gradient(
+      hsl(var(--foreground) / 0.07) 1px,
+      transparent 1px
+    );
+  }
+  .bg-chat-canvas {
+    background-color: hsl(var(--background));
+    background-image: radial-gradient(
+        ellipse 80% 50% at 50% -10%,
+        hsl(var(--primary) / 0.07),
+        transparent 70%
+      ),
+      radial-gradient(hsl(var(--foreground) / 0.045) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px;
+  }
+  .dark .bg-chat-canvas {
+    background-image: radial-gradient(
+        ellipse 80% 50% at 50% -10%,
+        hsl(var(--primary) / 0.12),
+        transparent 70%
+      ),
+      radial-gradient(hsl(var(--foreground) / 0.04) 1px, transparent 1px);
+  }
+  .bg-hero-glow {
+    background-image: radial-gradient(
+        ellipse 70% 55% at 50% -5%,
+        hsl(var(--primary) / 0.18),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 45% 40% at 85% 20%,
+        hsl(268 80% 62% / 0.12),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 40% 35% at 15% 25%,
+        hsl(199 89% 54% / 0.1),
+        transparent 70%
+      );
+  }
+  .dark .bg-hero-glow {
+    background-image: radial-gradient(
+        ellipse 70% 55% at 50% -5%,
+        hsl(var(--primary) / 0.24),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 45% 40% at 85% 20%,
+        hsl(268 82% 65% / 0.16),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 40% 35% at 15% 25%,
+        hsl(199 89% 54% / 0.1),
+        transparent 70%
+      );
+  }
+  .primary-gradient {
+    background-image: linear-gradient(
+      135deg var(--in-oklab),
+      hsl(var(--primary)),
+      hsl(258 80% 60%)
+    );
+  }
+  .dark .primary-gradient {
+    background-image: linear-gradient(
+      135deg var(--in-oklab),
+      hsl(235 88% 64%),
+      hsl(262 82% 66%)
+    );
+  }
+  .text-gradient {
+    background-image: linear-gradient(
+      120deg var(--in-oklch),
+      hsl(var(--primary)),
+      hsl(271 81% 58%)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .dark .text-gradient {
+    background-image: linear-gradient(
+      120deg var(--in-oklch),
+      hsl(226 95% 76%),
+      hsl(274 88% 76%)
+    );
+  }
+}
+
+/* Syntax highlighting tokens that follow the active theme. */
+.hljs {
+  color: hsl(var(--foreground));
+  background: transparent;
+}
+.hljs-comment,
+.hljs-quote {
+  color: hsl(var(--muted-foreground));
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-section,
+.hljs-doctag,
+.hljs-type,
+.hljs-name,
+.hljs-strong {
+  color: hsl(235 78% 50%);
+}
+.dark .hljs-keyword,
+.dark .hljs-selector-tag,
+.dark .hljs-literal,
+.dark .hljs-section,
+.dark .hljs-doctag,
+.dark .hljs-type,
+.dark .hljs-name,
+.dark .hljs-strong {
+  color: hsl(222 94% 74%);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute,
+.hljs-meta .hljs-string {
+  color: hsl(148 68% 29%);
+}
+.dark .hljs-string,
+.dark .hljs-regexp,
+.dark .hljs-addition,
+.dark .hljs-attribute,
+.dark .hljs-meta .hljs-string {
+  color: hsl(148 68% 66%);
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-link,
+.hljs-selector-attr,
+.hljs-selector-pseudo {
+  color: hsl(24 85% 42%);
+}
+.dark .hljs-number,
+.dark .hljs-symbol,
+.dark .hljs-bullet,
+.dark .hljs-variable,
+.dark .hljs-template-variable,
+.dark .hljs-link,
+.dark .hljs-selector-attr,
+.dark .hljs-selector-pseudo {
+  color: hsl(28 88% 70%);
+}
+.hljs-title,
+.hljs-built_in,
+.hljs-title.class_,
+.hljs-title.function_ {
+  color: hsl(271 72% 46%);
+}
+.dark .hljs-title,
+.dark .hljs-built_in,
+.dark .hljs-title.class_,
+.dark .hljs-title.function_ {
+  color: hsl(270 84% 79%);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 600;
 }
 
 @keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slide-in-from-bottom-2 {
-  from { transform: translateY(8px); }
-  to { transform: translateY(0); }
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
 @keyframes slide-in-from-top-2 {
-  from { transform: translateY(-8px); }
-  to { transform: translateY(0); }
+  from {
+    transform: translateY(-8px);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
 @keyframes slide-in-from-right-2 {
-  from { transform: translateX(8px); }
-  to { transform: translateX(0); }
-}
-
-@keyframes float-up {
-  0% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+  from {
+    transform: translateX(8px);
   }
-  50% {
-    opacity: 1;
-    transform: translateY(-30px) scale(1.2);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-60px) scale(0.8);
+  to {
+    transform: translateX(0);
   }
 }
 
 .animate-in {
-  animation: fade-in 0.3s ease-out, slide-in-from-bottom-2 0.3s ease-out;
+  animation: fade-in 0.2s ease-out, slide-in-from-bottom-2 0.2s ease-out;
 }
 
-.animate-float-up {
-  animation: float-up 2s ease-out forwards;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

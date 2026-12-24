@@ -1,619 +1,378 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { Send, Smile, X, Paperclip, Image, Video, Music, FileIcon, Copy, CheckCheck, Play, Loader2, Code, Eye, MessageSquare, Cat, Heart, Hand, Apple, Sun, Package, Sparkles, Sticker } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { Loader2, Mic, Plus, Reply, Send, Smile, X } from "lucide-react";
+import { AttachSheet } from "@/components/chat/AttachSheet";
+import { EmojiPicker } from "@/components/chat/EmojiPicker";
+import { VoiceRecorderBar } from "@/components/chat/VoiceRecorder";
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { useVoiceRecorder } from "@/hooks/use-voice-recorder";
+import { MAX_MESSAGE_LENGTH, MAX_VOICE_DURATION_MS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-// Emoji categories for organized picker
-const EMOJI_CATEGORIES = {
-  faces: {
-    icon: Smile,
-    label: "Faces",
-    emojis: [
-      "😀", "😃", "😄", "😁", "😅", "😂", "🤣", "😇", "😍", "🤩",
-      "😘", "😗", "😚", "😋", "😛", "😜", "🤪", "😝", "🤑", "🤗",
-      "🤭", "🤫", "🤔", "🤐", "🤨", "😐", "😑", "😶", "😏", "😒",
-      "🙄", "😬", "😮‍💨", "🤥", "😌", "😔", "😪", "🤤", "😴", "😷",
-      "🤒", "🤕", "🤢", "🤮", "🤧", "🥵", "🥶", "🥴", "😵", "🤯",
-      "🤠", "🥳", "😎", "🤓", "🧐", "😕", "😟", "🙁", "☹️", "😮",
-      "😯", "😲", "😳", "🥺", "😦", "😧", "😨", "😰", "😥", "😢",
-      "😭", "😱", "😖", "😣", "😞", "😓", "😩", "😫", "🥱", "😤",
-      "😡", "😠", "🤬", "😈", "👿", "💀", "☠️", "💩", "🤡", "👹",
-      "👺", "👻", "👽", "👾", "🤖", "😺", "😸", "😹", "😻", "😼",
-      "😽", "🙀", "😿", "😾"
-    ]
-  },
-  animals: {
-    icon: Cat,
-    label: "Animals",
-    emojis: [
-      "🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐻‍❄️", "🐨",
-      "🐯", "🦁", "🐮", "🐷", "🐸", "🐵", "🙈", "🙉", "🙊", "🐒",
-      "🐔", "🐧", "🐦", "🐤", "🐣", "🐥", "🦆", "🦅", "🦉", "🦇",
-      "🐺", "🐗", "🐴", "🦄", "🐝", "🪱", "🦋", "🐌", "🐞", "🐜",
-      "🪰", "🪲", "🪳", "🦟", "🦗", "🕷️", "🕸️", "🦂", "🐢", "🐍",
-      "🦎", "🦖", "🦕", "🐙", "🦑", "🦐", "🦞", "🦀", "🐡", "🐠",
-      "🐟", "🐬", "🐳", "🐋", "🦈", "🐊", "🐅", "🐆", "🦓", "🦍",
-      "🦧", "🦣", "🐘", "🦛", "🦏", "🐪", "🐫", "🦒", "🦘", "🦬",
-      "🐃", "🐂", "🐄", "🐎", "🐖", "🐏", "🐑", "🦙", "🐐", "🦌",
-      "🐕", "🐩", "🦮", "🐈", "🐓", "🦃", "🦤", "🦚", "🦜", "🦢",
-      "🦩", "🕊️", "🐇", "🦝", "🦨", "🦡", "🦫", "🦦", "🦥", "🐁",
-      "🐀", "🐿️", "🦔"
-    ]
-  },
-  hearts: {
-    icon: Heart,
-    label: "Hearts",
-    emojis: [
-      "💋", "💌", "💘", "💝", "💖", "💗", "💓", "💞", "💕", "💟",
-      "❣️", "💔", "❤️", "🧡", "💛", "💚", "💙", "💜", "🤎", "🖤",
-      "🤍", "💯", "❤️‍🔥", "🫶", "❣️", "💕"
-    ]
-  },
-  hands: {
-    icon: Hand,
-    label: "Hands",
-    emojis: [
-      "👋", "🤚", "🖐️", "✋", "🖖", "👌", "🤌", "🤏", "✌️", "🤞",
-      "🤟", "🤘", "🤙", "👈", "👉", "👆", "🖕", "👇", "☝️", "👍",
-      "👎", "✊", "👊", "🤛", "🤜", "👏", "🙌", "👐", "🤲", "🤝",
-      "🙏", "✍️", "💅", "🤳", "💪"
-    ]
-  },
-  food: {
-    icon: Apple,
-    label: "Food",
-    emojis: [
-      "🍎", "🍐", "🍊", "🍋", "🍌", "🍉", "🍇", "🍓", "🫐", "🍈",
-      "🍒", "🍑", "🥭", "🍍", "🥥", "🥝", "🍅", "🍆", "🥑", "🥦",
-      "🥬", "🥒", "🌶️", "🫑", "🌽", "🥕", "🫒", "🧄", "🧅", "🥔",
-      "🍠", "🥐", "🥯", "🍞", "🥖", "🥨", "🧀", "🥚", "🍳", "🧈",
-      "🥞", "🧇", "🥓", "🥩", "🍗", "🍖", "🦴", "🌭", "🍔", "🍟",
-      "🍕", "🫓", "🥪", "🥙", "🧆", "🌮", "🌯", "🫔", "🥗", "🥘",
-      "🫕", "🥫", "🍝", "🍜", "🍲", "🍛", "🍣", "🍱", "🥟", "🦪",
-      "🍤", "🍙", "🍚", "🍘", "🍥", "🥠", "🥮", "🍢", "🍡", "🍧",
-      "🍨", "🍦", "🥧", "🧁", "🍰", "🎂", "🍮", "🍭", "🍬", "🍫",
-      "🍿", "🍩", "🍪", "🌰", "🥜", "🍯", "🥛", "🍼", "🫖", "☕",
-      "🍵", "🧃", "🥤", "🧋", "🍶", "🍺", "🍻", "🥂", "🍷", "🥃",
-      "🍸", "🍹", "🧉", "🍾", "🧊"
-    ]
-  },
-  nature: {
-    icon: Sun,
-    label: "Nature",
-    emojis: [
-      "🌵", "🌲", "🌳", "🌴", "🌱", "🌿", "☘️", "🍀", "🎍", "🎋",
-      "🍃", "🍂", "🍁", "🍄", "🌾", "💐", "🌷", "🌹", "🥀", "🌺",
-      "🌸", "🌼", "🌻", "🌞", "🌝", "🌛", "🌜", "🌚", "🌕", "🌖",
-      "🌗", "🌘", "🌑", "🌒", "🌓", "🌔", "🌙", "🌎", "🌍", "🌏",
-      "🪐", "💫", "⭐", "🌟", "✨", "💥", "💢", "💦", "💧", "🔥",
-      "🌪", "🌈", "☀️", "🌤️", "⛅", "🌥️", "☁️", "🌦️", "🌧️", "⛈️",
-      "🌩️", "🌨️", "❄️", "☃️", "⛄", "🌬️", "💨", "🌪", "🌫️", "🌁",
-      "🌊"
-    ]
-  },
-  objects: {
-    icon: Package,
-    label: "Objects",
-    emojis: [
-      "🔥", "⭐", "🌟", "✨", "💫", "🎉", "🎊", "🎈", "🎁", "🎀",
-      "🏆", "🥇", "🥈", "🥉", "🏅", "🎖️", "🎗️", "🎪", "🎭", "🎨",
-      "🎬", "🎤", "🎧", "🎼", "🎹", "🥁", "🎷", "🎺", "🎸", "🪘",
-      "🎻", "🎲", "🧩", "♟️", "🎯", "🎳", "🎮", "🕹️", "🎰", "🚀",
-      "✈️", "🛩️", "🛸", "🚁", "🚂", "🚗", "🚙", "🏎️", "🚓", "🚑",
-      "🚒", "🚐", "🛻", "🚚", "🚛", "🚜", "🏍️", "🛵", "🚲", "🛴",
-      "🛹", "🚏", "🛤", "🛣", "⛽", "🚧", "🚦", "🏠", "🏡", "🏢",
-      "🏣", "🏤", "🏥", "🏦", "🏨", "🏩", "🏪", "🏫", "🏬", "🏭",
-      "🏯", "🏰", "💒", "🗼", "🗽", "⛪", "⛩️", "🕌", "🕍", "⛲",
-      "⛺", "🌉", "🌃", "🌄", "🌅", "🌠", "🎇", "🎆", "🌌", "🌁",
-      "💴", "💵", "💶", "💷", "💰", "💳", "💎", "⚖️"
-    ]
-  }
-};
+import type { MessageDTO } from "@/types/message";
 
-// Indian Instagram Meme Stickers (popular reactions)
-const MEME_STICKERS = [
-  { id: 1, emoji: "😂", label: "Haha" },
-  { id: 2, emoji: "🤣", label: "ROFL" },
-  { id: 3, emoji: "😭", label: "Crying" },
-  { id: 4, emoji: "💀", label: "Dead" },
-  { id: 5, emoji: "😱", label: "Shocked" },
-  { id: 6, emoji: "🤡", label: "Clown" },
-  { id: 7, emoji: "😤", label: "Angry" },
-  { id: 8, emoji: "🥵", label: "Hot" },
-  { id: 9, emoji: "🥶", label: "Cold" },
-  { id: 10, emoji: "🤯", label: "Mind Blown" },
-  { id: 11, emoji: "🫠", label: "Melting" },
-  { id: 12, emoji: "💀", label: "Skull" },
-  { id: 13, emoji: "👁️👄👁️", label: "Staring" },
-  { id: 14, emoji: "🧠⚡", label: "Idea" },
-  { id: 15, emoji: "🔥", label: "Fire" },
-  { id: 16, emoji: "💯", label: "100%" },
-  { id: 17, emoji: "✨", label: "Sparkle" },
-  { id: 18, emoji: "💅", label: "Slay" },
-  { id: 19, emoji: "🙄", label: "Eye Roll" },
-  { id: 20, emoji: "🤨", label: "Sus" },
-  { id: 21, emoji: "😏", label: "Smirk" },
-  { id: 22, emoji: "🥺", label: "Puppy Eyes" },
-  { id: 23, emoji: "😤", label: "Huff" },
-  { id: 24, emoji: "🤪", label: "Crazy" },
-  { id: 25, emoji: "🫢", label: "Gasp" },
-  { id: 26, emoji: "🤭", label: "Giggle" },
-  { id: 27, emoji: "🫣", label: "Peek" },
-  { id: 28, emoji: "🤓", label: "Nerd" },
-  { id: 29, emoji: "😎", label: "Cool" },
-  { id: 30, emoji: "🥳", label: "Party" },
-  // Popular Indian meme text combinations
-  { id: 31, emoji: "😂😂😂", label: "Triple HAHA" },
-  { id: 32, emoji: "😭😭😭", label: "Triple Cry" },
-  { id: 33, emoji: "💀💀💀", label: "Triple Dead" },
-  { id: 34, emoji: "🔥🔥🔥", label: "Triple Fire" },
-  { id: 35, emoji: "❤️", label: "Love" },
-  { id: 36, emoji: "💔", label: "Heartbreak" },
-  { id: 37, emoji: "🧡🤍💚", label: "Indian Flag" },
-  { id: 38, emoji: "🙏", label: "Namaste" },
-  { id: 39, emoji: "🙌", label: "Celebrate" },
-  { id: 40, emoji: "👊", label: "Bro Fist" }
-];
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-
-function PreviewCodeBlock({ code, language }: { code: string; language: string }) {
-  const [copied, setCopied] = useState(false);
-  const [running, setRunning] = useState(false);
-  const [output, setOutput] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleRun = () => {
-    setRunning(true);
-    setOutput(null);
-    setError(null);
-    
-    try {
-      const logs: string[] = [];
-      const customConsole = {
-        log: (...args: unknown[]) => logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)).join(' ')),
-        error: (...args: unknown[]) => logs.push('Error: ' + args.map(a => typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)).join(' ')),
-        warn: (...args: unknown[]) => logs.push('Warn: ' + args.map(a => typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)).join(' ')),
-        info: (...args: unknown[]) => logs.push('Info: ' + args.map(a => typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)).join(' ')),
-      };
-
-      const fn = new Function('console', code);
-      fn(customConsole);
-      
-      setTimeout(() => {
-        if (logs.length > 0) {
-          setOutput(logs.join('\n'));
-        } else {
-          setOutput('(No output)');
-        }
-        setRunning(false);
-      }, 100);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
-      setRunning(false);
-    }
-  };
-
-  const canRun = ['js', 'javascript', 'ts', 'typescript', 'json', 'node'].includes(language.toLowerCase());
-
-  return (
-    <div className="rounded-lg overflow-hidden my-2 bg-gray-900 border border-gray-700">
-      <div className="flex items-center justify-between px-3 py-2 bg-gray-800 border-b border-gray-700">
-        <div className="flex items-center gap-2">
-          <span className="text-gray-400 font-mono text-[10px] uppercase font-semibold">{language}</span>
-          {canRun && (
-            <button
-              onClick={handleRun}
-              disabled={running}
-              className="flex items-center gap-1 text-xs px-2 py-1 rounded bg-green-600 hover:bg-green-500 text-white transition-colors disabled:opacity-50"
-            >
-              {running ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-              Run
-            </button>
-          )}
-        </div>
-        <button onClick={handleCopy} className="text-gray-400 hover:text-white transition-colors flex items-center gap-1">
-          {copied ? <CheckCheck className="h-3.5 w-3.5 text-green-400" /> : <Copy className="h-3.5 w-3.5" />}
-          <span className="text-[10px]">{copied ? 'Copied!' : 'Copy'}</span>
-        </button>
-      </div>
-      <pre className="p-3 overflow-x-auto max-h-48 overflow-y-auto">
-        <code className="text-gray-100 font-mono text-[11px] leading-relaxed">{code}</code>
-      </pre>
-      {(output !== null || error !== null) && (
-        <div className="px-3 pb-3">
-          {error ? (
-            <div className="bg-red-900/30 border border-red-700 rounded p-2 text-red-300 text-xs font-mono">
-              <div className="font-semibold mb-1">Error:</div>
-              <pre className="whitespace-pre-wrap">{error}</pre>
-            </div>
-          ) : (
-            <div className="bg-gray-800 border border-gray-700 rounded p-2 text-green-400 text-xs font-mono">
-              <div className="font-semibold mb-1 text-gray-400">Output:</div>
-              <pre className="whitespace-pre-wrap">{output}</pre>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
+export interface ChatInputProps {
+  onSend: (text: string) => void;
+  onTyping: () => void;
+  onPickFiles: (files: File[]) => void;
+  onSendVoice: (file: File, durationMs: number) => void;
+  replyTo: MessageDTO | null;
+  onCancelReply: () => void;
+  disabled?: boolean;
+  dark?: boolean;
 }
 
-interface ChatInputProps {
-  inputValue: string;
-  onInputChange: (value: string) => void;
-  onSend: () => void;
-  onKeyDown: (e: React.KeyboardEvent) => void;
-  showMoodPicker: boolean;
-  onToggleMoodPicker: () => void;
-  currentMood: string | null;
-  onEmojiSelect: (emoji: string) => void;
-  onFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  insertEmoji: (emoji: string) => void;
+function replySnippet(message: MessageDTO): string {
+  if (message.attachment) return `📎 ${message.attachment.name}`;
+  const text = message.content.trim();
+  return text.length > 100 ? `${text.slice(0, 100)}…` : text || "Message";
+}
+
+function toArray(list: FileList | null): File[] {
+  if (!list) return [];
+  return Array.from(list);
 }
 
 export function ChatInput({
-  inputValue,
-  onInputChange,
   onSend,
-  onKeyDown,
-  showMoodPicker,
-  onToggleMoodPicker,
-  currentMood,
-  onEmojiSelect,
-  onFileUpload,
-  insertEmoji,
+  onTyping,
+  onPickFiles,
+  onSendVoice,
+  replyTo,
+  onCancelReply,
+  disabled = false,
+  dark = false,
 }: ChatInputProps) {
-  const [showFileMenu, setShowFileMenu] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [activeEmojiCategory, setActiveEmojiCategory] = useState<keyof typeof EMOJI_CATEGORIES>('faces');
-  const [showStickers, setShowStickers] = useState(false);
-  const [emojiSearch, setEmojiSearch] = useState('');
+  const [text, setText] = useState("");
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const emojiButtonRef = useRef<HTMLButtonElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
-  const documentInputRef = useRef<HTMLInputElement>(null);
-  const codeInputRef = useRef<HTMLInputElement>(null);
+  const coarseRef = useRef(false);
 
-  const markdownPatterns = [
-    /^#{1,6}\s/m,
-    /\*\*[\s\S]+?\*\*/,
-    /__[\s\S]+?__/,
-    /\*[\s\S]+?\*/,
-    /_[\s\S]+?_(?!\w)/,
-    /~~[\s\S]+?~~/,
-    /`[^`]+`/,
-    /```[\s\S]+?```/,
-    /^\s*[-*+]\s/m,
-    /^\s*\d+\.\s/m,
-    />\s/m,
-    /\[.+\]\(.+\)/,
-    /!\[.+\]\(.+\)/,
-    /\|.+\|/,
-  ];
+  const recorder = useVoiceRecorder({
+    onAutoStop: (result) => {
+      onSendVoice(result.file, result.durationMs);
+    },
+  });
 
-  const codePattern = /```(\w*)\n?([\s\S]*?)```|`[^`]+`/;
-  const hasCode = (text: string): boolean => codePattern.test(text);
+  useEffect(() => {
+    const coarse = window.matchMedia("(pointer: coarse)");
+    const small = window.matchMedia("(max-width: 639px)");
+    const sync = () => {
+      coarseRef.current = coarse.matches;
+      setIsMobile(small.matches);
+    };
+    sync();
+    coarse.addEventListener?.("change", sync);
+    small.addEventListener?.("change", sync);
+    return () => {
+      coarse.removeEventListener?.("change", sync);
+      small.removeEventListener?.("change", sync);
+    };
+  }, []);
 
-  const hasMarkdown = (text: string): boolean => {
-    return markdownPatterns.some(pattern => pattern.test(text));
-  };
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [text]);
 
-  // Calculate dynamic height based on content
-  const getTextAreaHeight = (text: string) => {
-    const lineCount = (text.match(/\n/g) || []).length + 1;
-    const charCount = text.length;
-    
-    if (hasCode(text)) {
-      return "min-h-[120px] sm:min-h-[160px] max-h-64 sm:max-h-80";
-    }
-    if (lineCount > 3 || charCount > 200) {
-      return "min-h-[80px] sm:min-h-[100px] max-h-48 sm:max-h-64";
-    }
-    if (lineCount > 1 || charCount > 100) {
-      return "min-h-[60px] sm:min-h-[80px] max-h-32 sm:max-h-40";
-    }
-    return "min-h-[36px] sm:min-h-[40px] max-h-32 sm:max-h-40";
-  };
-
-  const getTextAreaRows = (text: string) => {
-    const lineCount = (text.match(/\n/g) || []).length + 1;
-    if (hasCode(text)) return 6;
-    if (lineCount > 3) return 4;
-    if (lineCount > 1) return 2;
-    return 1;
-  };
-
-  // Get filtered emojis based on search and category
-  const getFilteredEmojis = () => {
-    const categoryEmojis = EMOJI_CATEGORIES[activeEmojiCategory].emojis;
-    if (!emojiSearch.trim()) return categoryEmojis;
-    
-    // Search across all categories
-    const allEmojis = Object.values(EMOJI_CATEGORIES).flatMap(c => c.emojis);
-    return allEmojis.filter((emoji, index, self) => self.indexOf(emoji) === index); // unique
-  };
-
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(inputValue);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const fileTypes = [
-    { icon: Image, label: "Image", color: "hover:bg-pink-100", accept: "image/*", ref: imageInputRef },
-    { icon: Video, label: "Video", color: "hover:bg-purple-100", accept: "video/*", ref: videoInputRef },
-    { icon: Music, label: "Audio", color: "hover:bg-indigo-100", accept: "audio/*", ref: audioInputRef },
-    { icon: Code, label: "Code/Script", color: "hover:bg-green-100", accept: ".md,.py,.java,.html,.htm,.js,.jsx,.ts,.tsx,.css,.scss,.json,.cpp,.c,.h,.bat,.ps1,.pt,.h5,.asm,.go,.sh,.shell,.php,.rb,.rs,.swift,.kt,.scala,.vue,.svelte,.yaml,.yml,.xml,.sql,.r,.m,.lua,.pl,.ex,.exs,.erl,.hs,.clj,.lisp,.tsv,.csv,.toml,.ini,.conf,.cfg,.env,.dockerfile,.makefile,.cmake,.gradle", ref: codeInputRef },
-    { icon: FileIcon, label: "Document", color: "hover:bg-blue-100", accept: ".pdf,.doc,.docx,.txt,.rtf,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.epub,.mobi,.azw,.azw3", ref: documentInputRef },
-    { icon: Paperclip, label: "All Files", color: "hover:bg-gray-100", accept: "*/*", ref: fileInputRef },
-  ];
-
-  const handleFileTypeSelect = (fileType: typeof fileTypes[0]) => {
-    setShowFileMenu(false);
-    if (fileType.ref.current) {
-      fileType.ref.current.click();
+  const resetTextarea = () => {
+    setText("");
+    const el = textareaRef.current;
+    if (el) {
+      el.style.height = "auto";
+      el.focus();
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      onFileUpload(e);
-    }
-    e.target.value = '';
+  const submitText = () => {
+    const trimmed = text.trim();
+    if (!trimmed || disabled) return;
+    onSend(trimmed);
+    resetTextarea();
   };
+
+  const insertEmoji = (emoji: string) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? text.length;
+    const next = (text.slice(0, start) + emoji + text.slice(end)).slice(0, MAX_MESSAGE_LENGTH);
+    setText(next);
+    setEmojiOpen(false);
+    requestAnimationFrame(() => {
+      const node = textareaRef.current;
+      if (!node) return;
+      node.focus();
+      const pos = Math.min(next.length, start + emoji.length);
+      node.setSelectionRange(pos, pos);
+    });
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Escape" && replyTo) {
+      event.preventDefault();
+      onCancelReply();
+      return;
+    }
+    if (event.key === "Enter" && !event.shiftKey && !coarseRef.current) {
+      event.preventDefault();
+      if (event.nativeEvent.isComposing || event.keyCode === 229) {
+        return;
+      }
+      submitText();
+    }
+  };
+
+  const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const next = event.target.value;
+    setText(next);
+    if (next.trim()) onTyping();
+  };
+
+  const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = toArray(event.clipboardData?.files);
+    if (files.length > 0) {
+      event.preventDefault();
+      onPickFiles(files);
+    }
+  };
+
+  const handleSendVoice = async () => {
+    const result = await recorder.stopAndSend();
+    if (result) onSendVoice(result.file, result.durationMs);
+  };
+
+  const handleAttachVoice = () => {
+    if (recorder.supported) {
+      void recorder.start();
+    } else {
+      audioInputRef.current?.click();
+    }
+  };
+
+  const isRecording = recorder.status === "recording" || recorder.status === "requesting";
+  const hasText = text.trim().length > 0;
+  const showMic = !hasText && recorder.supported && !disabled;
+
+  const emojiButton = (
+    <button
+      type="button"
+      onClick={isMobile ? () => setEmojiOpen((open) => !open) : undefined}
+      disabled={disabled || isRecording}
+      aria-label="Insert emoji"
+      aria-haspopup="dialog"
+      aria-expanded={emojiOpen}
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+    >
+      <Smile className="h-5 w-5" aria-hidden="true" />
+    </button>
+  );
+
+  const emojiPickerContent = (
+    <EmojiPicker
+      onPick={insertEmoji}
+      dark={dark}
+      height={280}
+      width="100%"
+    />
+  );
 
   return (
-    <div className="bg-white border-t border-gray-200 pb-safe p-2 sm:p-3 shadow-lg relative">
-      {/* WhatsApp-style Emoji Picker */}
-      {showMoodPicker && (
-        <div 
-          className="absolute bottom-full left-0 right-0 sm:left-auto sm:right-auto sm:w-[320px] bg-white rounded-t-2xl sm:rounded-2xl border border-gray-200 shadow-2xl max-h-[50vh] overflow-hidden flex flex-col animate-in slide-in-from-bottom duration-200 z-[100]"
-        >
-          {/* Search Bar */}
-          <div className="p-2 border-b border-gray-100">
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Search emoji..."
-                className="w-full px-3 py-2 pl-9 text-sm bg-gray-100 rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                value={emojiSearch}
-                onChange={(e) => setEmojiSearch(e.target.value)}
-              />
-              <Smile className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+    <div className="shrink-0 bg-gradient-to-t from-background via-background/95 to-transparent px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2 sm:px-4">
+      <div className="mx-auto w-full max-w-3xl">
+        {replyTo && !isRecording && (
+          <div className="mb-2 flex min-w-0 items-center gap-2.5 rounded-2xl border border-border/80 border-l-2 border-l-primary bg-card/95 px-3 py-1.5 text-xs shadow-sm backdrop-blur">
+            <Reply className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <span className="font-semibold text-foreground">
+                Replying to {replyTo.senderName}
+              </span>
+              <span className="ml-1.5 truncate text-muted-foreground">
+                {replySnippet(replyTo)}
+              </span>
             </div>
-          </div>
-          
-          {/* Emoji Grid */}
-          <div className="flex-1 overflow-y-auto p-2 min-h-[200px]">
-            <div className="grid grid-cols-8 gap-0.5">
-              {getFilteredEmojis().map((emoji, index) => (
-                <button
-                  key={`${emoji}-${index}`}
-                  className="p-2 text-xl hover:bg-gray-100 rounded-lg transition-all active:scale-90 flex items-center justify-center"
-                  onClick={() => {
-                    insertEmoji(emoji);
-                    onToggleMoodPicker();
-                  }}
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          </div>
-          
-          {/* Bottom Category Tabs - WhatsApp style */}
-          <div className="flex border-t border-gray-100 bg-gray-50 overflow-x-auto">
-            {Object.entries(EMOJI_CATEGORIES).map(([key, category]) => (
-              <button
-                key={key}
-                onClick={() => {
-                  setActiveEmojiCategory(key as keyof typeof EMOJI_CATEGORIES);
-                  setEmojiSearch('');
-                }}
-                className={cn(
-                  "flex-1 min-w-[40px] py-2.5 flex items-center justify-center transition-colors",
-                  activeEmojiCategory === key 
-                    ? "text-indigo-600 bg-indigo-50 border-b-2 border-indigo-600" 
-                    : "text-gray-500 hover:bg-gray-100"
-                )}
-              >
-                <category.icon className="h-5 w-5" />
-              </button>
-            ))}
-            {/* Stickers Tab */}
             <button
-              onClick={() => setShowStickers(!showStickers)}
-              className={cn(
-                "min-w-[40px] py-2.5 flex items-center justify-center transition-colors",
-                showStickers 
-                  ? "text-indigo-600 bg-indigo-50 border-b-2 border-indigo-600" 
-                  : "text-gray-500 hover:bg-gray-100"
-              )}
+              type="button"
+              onClick={onCancelReply}
+              aria-label="Cancel reply"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Sticker className="h-5 w-5" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-        </div>
-      )}
+        )}
 
-      <div className="max-w-7xl mx-auto px-1 sm:px-4 space-y-2 sm:space-y-3">
+        {recorder.status === "error" && recorder.error && (
+          <div
+            role="alert"
+            className="mb-2 flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive shadow-sm"
+          >
+            <span className="min-w-0 flex-1 font-medium">{recorder.error}</span>
+            <button
+              type="button"
+              onClick={() => {
+                recorder.cancel();
+                audioInputRef.current?.click();
+              }}
+              className="min-h-8 shrink-0 rounded-lg border border-destructive/40 bg-card/70 px-2.5 font-semibold hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Choose audio file
+            </button>
+            <button
+              type="button"
+              onClick={() => recorder.cancel()}
+              aria-label="Dismiss recording error"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
-          {/* Main Input Bar */}
-          <div className="flex items-center gap-1.5 sm:gap-2 bg-gray-100 rounded-xl sm:rounded-2xl border border-gray-200 p-1.5 sm:p-2">
-            {/* File Upload Menu */}
-            <div className="relative z-20">
-              <button 
+        <div
+          className={cn(
+            "rounded-2xl border border-border/80 bg-card/95 p-1.5 shadow-elevated backdrop-blur-xl transition-all",
+            !disabled && "focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10"
+          )}
+        >
+          {isRecording ? (
+            <div className="flex min-w-0 items-center gap-2">
+              {recorder.status === "requesting" ? (
+                <>
+                  <div className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" />
+                    <span>Starting microphone…</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => recorder.cancel()}
+                    className="inline-flex h-10 items-center justify-center rounded-xl border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <VoiceRecorderBar
+                  elapsedMs={recorder.elapsedMs}
+                  onCancel={() => recorder.cancel()}
+                  onSend={() => void handleSendVoice()}
+                  maxMs={MAX_VOICE_DURATION_MS}
+                />
+              )}
+            </div>
+          ) : (
+            <div className="flex min-w-0 items-end gap-0.5 sm:gap-1">
+              <button
                 type="button"
-                className="h-9 w-9 sm:h-10 sm:w-10 hover:bg-gray-200 text-gray-600 rounded-lg sm:rounded-xl flex items-center justify-center transition-colors cursor-pointer" 
-                onClick={() => setShowFileMenu(!showFileMenu)}
+                onClick={() => setAttachOpen(true)}
+                disabled={disabled}
+                aria-label="Add attachment"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
-                <Paperclip className="h-4 w-4 sm:h-5 sm:w-5" />
+                <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
-              
-              {showFileMenu && (
-                <div className="absolute bottom-full left-0 mb-2 bg-white rounded-xl shadow-xl border border-gray-200 p-1.5 z-50 animate-in slide-in-from-bottom-2 min-w-[160px] sm:min-w-[180px]">
-                  {fileTypes.map((type, index) => (
-                    <button
-                      key={index}
-                      onClick={() => handleFileTypeSelect(type)}
-                      className={cn(
-                        "w-full flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm rounded-lg transition-colors text-gray-700",
-                        type.color
-                      )}
+
+              {isMobile ? (
+                <>
+                  {emojiButton}
+                  <Sheet open={emojiOpen} onOpenChange={setEmojiOpen}>
+                    <SheetContent side="bottom" className="h-[48dvh]">
+                      <SheetHeader>
+                        <SheetTitle>Emoji</SheetTitle>
+                        <SheetDescription className="sr-only">
+                          Pick an emoji to insert into your message
+                        </SheetDescription>
+                      </SheetHeader>
+                      <SheetBody className="p-2">{emojiPickerContent}</SheetBody>
+                    </SheetContent>
+                  </Sheet>
+                </>
+              ) : (
+                <PopoverPrimitive.Root open={emojiOpen} onOpenChange={setEmojiOpen}>
+                  <PopoverPrimitive.Trigger asChild>{emojiButton}</PopoverPrimitive.Trigger>
+                  <PopoverPrimitive.Portal>
+                    <PopoverPrimitive.Content
+                      side="top"
+                      align="start"
+                      sideOffset={12}
+                      className="z-50 w-[min(320px,90vw)] rounded-2xl border border-border/80 bg-popover p-2 text-popover-foreground shadow-elevated focus:outline-none"
                     >
-                      <type.icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      <span>{type.label}</span>
-                    </button>
-                  ))}
-                </div>
+                      {emojiPickerContent}
+                    </PopoverPrimitive.Content>
+                  </PopoverPrimitive.Portal>
+                </PopoverPrimitive.Root>
               )}
-            </div>
 
-            {/* Emoji Button */}
-            <button 
-              ref={emojiButtonRef}
-              type="button"
-              aria-label="Open emoji picker"
-              className={cn(
-                "h-9 w-9 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer",
-                currentMood ? "bg-yellow-100 text-yellow-600 hover:bg-yellow-200" : "hover:bg-gray-200 text-gray-600",
-                showMoodPicker && "bg-indigo-100 text-indigo-600"
-              )} 
-              onClick={onToggleMoodPicker}
-            >
-              <Smile className="h-5 w-5" />
-            </button>
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={text}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+                placeholder={disabled ? "Room expired" : "Type a message…"}
+                aria-label="Message"
+                maxLength={MAX_MESSAGE_LENGTH}
+                disabled={disabled}
+                enterKeyHint="send"
+                autoComplete="off"
+                className="min-h-10 max-h-32 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base leading-6 text-foreground placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:max-h-40 sm:text-sm"
+              />
 
-            {/* Text Input */}
-            <textarea
-              ref={textareaRef}
-              value={inputValue}
-              onChange={(e) => onInputChange(e.target.value)}
-              onKeyDown={onKeyDown}
-              placeholder={currentMood ? `Feeling ${currentMood}...` : "Type..."}
-              className={cn(
-                "flex-1 resize-none bg-transparent text-gray-800 placeholder:text-gray-400 focus:outline-none py-2 text-[14px] sm:text-sm transition-all duration-200",
-                getTextAreaHeight(inputValue)
-              )}
-              rows={getTextAreaRows(inputValue)}
-            />
-
-            {/* Send Button */}
-            <button 
-              type="button"
-              onClick={onSend} 
-              disabled={!inputValue.trim()}
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:from-indigo-600 hover:via-purple-600 hover:to-pink-600 shadow-md transition-all active:scale-95 disabled:opacity-50 flex-shrink-0 flex items-center justify-center cursor-pointer"
-            >
-              <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white pointer-events-none" />
-            </button>
-          </div>
-
-          {/* Markdown Preview Panel */}
-          {showPreview && inputValue.trim() && (
-            <div className="bg-gray-50 rounded-xl border border-gray-200 p-4 animate-in fade-in slide-in-from-top-2">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-gray-700">Preview</span>
-                  {hasCode(inputValue) && (
-                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Code detected</span>
-                  )}
-                  {hasMarkdown(inputValue) && (
-                    <span className="text-xs bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full">Markdown</span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={handleCopy}
-                    className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-700 px-2 py-1 rounded-lg hover:bg-gray-200 transition-colors"
-                  >
-                    {copied ? <CheckCheck className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copied ? "Copied!" : "Copy"}
-                  </button>
-                  <button
-                    onClick={() => setShowPreview(false)}
-                    className="text-xs text-gray-400 hover:text-gray-600 px-2 py-1 rounded-lg hover:bg-gray-200 transition-colors"
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-              <div className="bg-white rounded-lg border border-gray-200 p-3 min-h-[60px] max-h-48 overflow-y-auto">
-                <div className="text-sm text-gray-800">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                      h1: ({ children }) => <h1 className="text-lg font-bold mb-2 mt-0">{children}</h1>,
-                      h2: ({ children }) => <h2 className="text-base font-bold mb-2 mt-0">{children}</h2>,
-                      h3: ({ children }) => <h3 className="text-sm font-bold mb-1 mt-0">{children}</h3>,
-                      h4: ({ children }) => <h4 className="text-sm font-semibold mb-1 mt-0">{children}</h4>,
-                      p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
-                      strong: ({ children }) => <strong className="font-bold">{children}</strong>,
-                      em: ({ children }) => <em className="italic">{children}</em>,
-                      del: ({ children }) => <del className="line-through text-gray-500">{children}</del>,
-                      ul: ({ children }) => <ul className="list-disc list-inside mb-1 space-y-0.5">{children}</ul>,
-                      ol: ({ children }) => <ol className="list-decimal list-inside mb-1 space-y-0.5">{children}</ol>,
-                      li: ({ children }) => <li className="text-gray-700">{children}</li>,
-                      blockquote: ({ children }) => <blockquote className="border-l-2 border-indigo-400 pl-3 italic text-gray-600 my-1">{children}</blockquote>,
-                      code: ({ className, children }) => {
-                        const match = /language-(\w+)/.exec(className || '');
-                        const isInline = !match && !className;
-                        if (isInline) {
-                          return <code className="bg-gray-100 px-1.5 py-0.5 rounded text-xs font-mono text-indigo-600">{children}</code>;
-                        }
-                        return (
-                          <PreviewCodeBlock
-                            code={String(children).replace(/\n$/, '')}
-                            language={match?.[1] || 'plaintext'}
-                          />
-                        );
-                      },
-                      a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:text-indigo-700 underline">{children}</a>,
-                      hr: () => <hr className="border-gray-200 my-2" />,
-                    }}
-                  >
-                    {inputValue}
-                  </ReactMarkdown>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Markdown/Code Hint when not previewing */}
-          {!showPreview && inputValue.trim() && (hasMarkdown(inputValue) || hasCode(inputValue)) && (
-            <div className="flex items-center gap-3 text-xs text-indigo-500 animate-in fade-in">
-              {hasCode(inputValue) && (
-                <span className="flex items-center gap-1 text-green-600">
-                  <Code className="h-3.5 w-3.5" /> Code detected
-                </span>
-              )}
-              {hasMarkdown(inputValue) && (
-                <span className="flex items-center gap-1">
-                  <MessageSquare className="h-3.5 w-3.5" /> Markdown
-                </span>
+              {showMic ? (
+                <button
+                  type="button"
+                  onClick={() => void recorder.start()}
+                  aria-label="Record voice message"
+                  className="primary-gradient inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-all hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <Mic className="h-[18px] w-[18px]" aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={submitText}
+                  disabled={!hasText || disabled}
+                  aria-label="Send message"
+                  className="primary-gradient inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-all hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:opacity-60 disabled:shadow-none"
+                >
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                </button>
               )}
             </div>
           )}
         </div>
 
-      {/* Hidden File Inputs */}
-      <input ref={fileInputRef} type="file" multiple accept="*/*" onChange={handleFileChange} className="hidden" />
-      <input ref={imageInputRef} type="file" multiple accept="image/*" onChange={handleFileChange} className="hidden" />
-      <input ref={videoInputRef} type="file" multiple accept="video/*" onChange={handleFileChange} className="hidden" />
-      <input ref={audioInputRef} type="file" multiple accept="audio/*" onChange={handleFileChange} className="hidden" />
-      <input ref={documentInputRef} type="file" multiple accept=".pdf,.doc,.docx,.txt,.rtf,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.epub,.mobi,.azw,.azw3" onChange={handleFileChange} className="hidden" />
-      <input ref={codeInputRef} type="file" multiple accept=".md,.py,.java,.html,.htm,.js,.jsx,.ts,.tsx,.css,.scss,.json,.cpp,.c,.h,.bat,.ps1,.pt,.h5,.asm,.go,.sh,.shell,.php,.rb,.rs,.swift,.kt,.scala,.vue,.svelte,.yaml,.yml,.xml,.sql,.r,.m,.lua,.pl,.ex,.exs,.erl,.hs,.clj,.lisp,.tsv,.csv,.toml,.ini,.conf,.cfg,.env,.dockerfile,.makefile,.cmake,.gradle" onChange={handleFileChange} className="hidden" />
+        <AttachSheet
+          open={attachOpen}
+          onOpenChange={setAttachOpen}
+          onPickFiles={onPickFiles}
+          onPickCapture={onPickFiles}
+          onVoiceHint={handleAttachVoice}
+        />
+        <input
+          ref={audioInputRef}
+          type="file"
+          accept="audio/*"
+          className="hidden"
+          onChange={(event) => {
+            onPickFiles(toArray(event.target.files));
+            event.target.value = "";
+          }}
+        />
+      </div>
     </div>
   );
 }

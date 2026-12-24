@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, createContext, useContext } from "react";
+import { useSyncExternalStore } from "react";
 import {
   Toast,
   ToastClose,
@@ -10,55 +10,69 @@ import {
   ToastViewport,
 } from "@/components/ui/toast";
 
-type ToastVariant = "default" | "destructive" | "success";
+export type ToastVariant = "default" | "destructive" | "success";
 
-interface ToastItem {
+export interface ToastItem {
   id: string;
   title?: string;
   description?: string;
   variant?: ToastVariant;
 }
 
-interface ToastContextType {
-  toast: (props: Omit<ToastItem, "id">) => void;
+const EMPTY: ToastItem[] = [];
+let items: ToastItem[] = EMPTY;
+const listeners = new Set<() => void>();
+
+function emit() {
+  for (const listener of listeners) listener();
 }
 
-const ToastContext = createContext<ToastContextType | undefined>(undefined);
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function removeToast(id: string) {
+  items = items.filter((item) => item.id !== id);
+  emit();
+}
+
+export function toast(input: Omit<ToastItem, "id">) {
+  const id = Math.random().toString(36).slice(2, 10);
+  const item: ToastItem = { id, variant: "default", ...input };
+  items = [...items, item];
+  emit();
+  if (typeof window !== "undefined") {
+    window.setTimeout(() => removeToast(id), 4500);
+  }
+  return id;
+}
 
 export function useToast() {
-  const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error("useToast must be used within ToastProvider");
-  }
-  return context;
+  return { toast };
 }
 
 export function Toaster() {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
-
-  const toast = useCallback(({ title, description, variant = "default" }: Omit<ToastItem, "id">) => {
-    const id = Math.random().toString(36).substring(2, 9);
-    setToasts((prev) => [...prev, { id, title, description, variant }]);
-  }, []);
-
-  const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
+  const visible = useSyncExternalStore(
+    subscribe,
+    () => items,
+    () => EMPTY
+  );
 
   return (
-    <ToastContext.Provider value={{ toast }}>
-      <ToastProvider>
-        {toasts.map(({ id, title, description, variant }) => (
-          <Toast key={id} variant={variant} onOpenChange={(open) => !open && removeToast(id)}>
-            <div className="grid gap-1">
-              {title && <ToastTitle>{title}</ToastTitle>}
-              {description && <ToastDescription>{description}</ToastDescription>}
-            </div>
-            <ToastClose />
-          </Toast>
-        ))}
-        <ToastViewport />
-      </ToastProvider>
-    </ToastContext.Provider>
+    <ToastProvider>
+      {visible.map(({ id, title, description, variant }) => (
+        <Toast key={id} variant={variant} onOpenChange={(open) => !open && removeToast(id)}>
+          <div className="grid gap-1">
+            {title && <ToastTitle>{title}</ToastTitle>}
+            {description && <ToastDescription>{description}</ToastDescription>}
+          </div>
+          <ToastClose />
+        </Toast>
+      ))}
+      <ToastViewport />
+    </ToastProvider>
   );
 }

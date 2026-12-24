@@ -1,201 +1,164 @@
 # TempChat
 
-**Temporary chat rooms with file sharing — simple, fast, and private by design.**
+**Frictionless, temporary chat rooms and file sharing — no signup required.**
 
-<p align="center">
-  <img src="https://via.placeholder.com/800x400/4F46E5/ffffff?text=TempChat" alt="TempChat Preview" />
-</p>
-
-## Quick Start
-
-### 1. Install Node.js
-
-Download from: https://nodejs.org/
-
-### 2. Install Dependencies
-
-```bash
-npm install
-```
-
-### 3. Start Development Server
-
-```bash
-npm run dev
-```
-
-### 4. Open Browser
-
-Go to: http://localhost:3000
-
-**Note:** The app runs in demo mode without database setup. For full functionality:
-
-## Full Setup (Optional)
-
-### 1. Neon PostgreSQL
-1. Sign up at https://neon.tech
-2. Create a project
-3. Copy connection string
-
-### 2. Cloudflare R2
-1. Sign up at https://cloudflare.com
-2. Create R2 bucket
-3. Get API credentials
-
-### 3. Create `.env.local`
-
-```env
-DATABASE_URL="postgresql://user:pass@host/db?sslmode=require"
-R2_ACCOUNT_ID="your-account-id"
-R2_ACCESS_KEY_ID="your-key-id"
-R2_SECRET_ACCESS_KEY="your-secret"
-R2_BUCKET_NAME="tempchat-files"
-R2_PUBLIC_URL="https://your-bucket.r2.dev"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
-
-### 4. Initialize Database
-
-```bash
-npm run db:push
-```
+Create a room, share a 6-character code, link, or QR code, and chat with
+messages, files up to 200 MB, and voice notes. Rooms and TempShare links expire
+on their own and are removed by scheduled cleanup.
 
 ## Features
 
-### Core Chat
-- Landing page with hero
-- Create room with QR code
-- Join room with OTP input
-- Real-time chat (SSE)
-- Message bubbles with avatars
-- Typing indicators
-- Timer countdown
-- Export chat
-- Mobile responsive
+- **Instant rooms:** one request creates a room and takes you straight into chat;
+  joining takes one request too. Invite sheet opens automatically in a new room.
+- **Direct `/chat/CODE` links:** if you already joined on this device you go
+  straight in; otherwise a join gate appears in place (no random/fabricated user
+  IDs).
+- **Fast sync without SSE:** the client polls a delta endpoint every 1.5 s while
+  visible (10 s in background), catches up after reconnects, and updates in place
+  after your own mutations.
+- **All file types up to 200 MB:** images, video, audio, PDFs, documents,
+  archives, and arbitrary binaries upload directly from the browser to private
+  Cloudflare R2 storage with presigned PUTs, progress, cancel, and retry.
+- **Voice notes:** record up to 5 minutes in the composer (WebM/MP4/Ogg depending
+  on browser) and play them inline; cancel before sending.
+- **Rich chat:** replies, emoji reactions, pinning, own-message deletion, typing
+  and presence indicators, markdown with code highlighting, history loading,
+  export as JSON or plain text, and a media/file panel.
+- **TempShare:** anonymous file links at `/s/<id>` with local QR generation,
+  native/clipboard sharing, and automatic 7-day expiry.
+- **Light-first token theme:** optional dark mode, compact spacing, and message
+  sounds; theme follows the device preference when set to "system".
+- **Mobile-ready from 320 px:** `dvh`/`visualViewport` keyboard handling, safe
+  areas, bottom sheets on phones, 44 px touch targets, 16 px inputs (no iOS
+  zoom), and no hover-only actions.
 
-### File Sharing
-- Upload images, videos, audio, and documents
-- File preview with thumbnails
-- Download buttons for all file types
-- Drag & drop support
-- Progress indicators
+## Architecture
 
-### Markdown Support
-- Full markdown rendering in messages
-- Headers, bold, italic, strikethrough
-- Code blocks with syntax highlighting
-- Inline code
-- Lists (ordered & unordered)
-- Blockquotes
-- Links
-- Tables (GFM)
+```text
+Browser (Next.js App Router, React)
+  ├─ /create, /join ──POST /api/rooms/{create,join}──► Next.js route handlers
+  ├─ /chat/[code] ──SSR bootstrap──► lib/rooms/bootstrap ──► PostgreSQL
+  │      ├─ GET  /api/rooms/CODE/sync?after=&userId=   (1.5 s delta polling)
+  │      ├─ POST /api/rooms/CODE/messages               (text / attachment)
+  │      ├─ PATCH/POST/DELETE message actions           (react, pin, view, vote, delete)
+  │      ├─ POST /api/rooms/CODE/files                  (presigned R2 PUT)
+  │      └─ GET  /api/files/[id]?disposition=           (302 to short-lived R2 URL)
+  ├─ /share ──POST /api/share/files ──PUT to R2──POST .../complete
+  │      └─ /s/[id] resolves to signed R2 download
+  └─ GET /api/cron/cleanup (Bearer CRON_SECRET) ── marks expired rooms,
+        deletes expired/pending R2 objects and rows
+```
 
-### Input Features
-- **Preview Mode** - See formatted output before sending
-- **Auto-detect** - Automatically detects markdown and code syntax
-- **Code Execution** - Run JavaScript/TypeScript code directly in preview
-- **Copy Button** - One-click copy for messages and code
-
-### Animations
-- Real-time sending animations
-- Progress bars for uploads
-- Success/failure states
-- Retry failed messages
+- **Database:** PostgreSQL with Drizzle ORM (`lib/db/schema.ts`); Neon HTTP driver on `*.neon.tech`, `pg` for local PostgreSQL.
+- **Storage:** private Cloudflare R2 bucket; no public bucket URLs are issued.
+  Uploads/downloads use short-lived signed URLs.
+- **No SSE/WebSocket infrastructure:** sync is a DB-backed delta poll with
+  indexed `(room_id, updated_at)` queries, suitable for serverless deployments.
 
 ## Tech Stack
 
-- Next.js 14
-- React 18
-- TypeScript
-- Tailwind CSS
-- shadcn/ui
-- Neon PostgreSQL
-- Cloudflare R2
-- Server-Sent Events
-- react-markdown
-- remark-gfm
+- Next.js 14 (App Router, Server Components) + React 18 + TypeScript
+- Tailwind CSS with semantic CSS-variable design tokens
+- Radix UI primitives (dialog/sheet, dropdown, popover, toast)
+- Drizzle ORM + Neon PostgreSQL
+- Cloudflare R2 via AWS SDK v3 presigner
+- `react-markdown` + `remark-gfm` + `highlight.js`
+- Vitest + Testing Library
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- A PostgreSQL 14+ database (Neon for production, or local PostgreSQL for development)
+- A private Cloudflare R2 bucket + API token (for file features)
+
+### Setup
+
+```bash
+git clone https://github.com/Rohithdgrr/Temp-chat.git
+cd Temp-chat
+npm install
+cp .env.example .env.local   # fill in values (see SETUP.md)
+npm run db:push              # or apply drizzle migrations
+npm run dev
+```
+
+Open http://localhost:3000. For full setup details (R2 CORS, migrations, cron,
+troubleshooting), see [SETUP.md](./SETUP.md).
+
+### Environment Variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Neon connection string, or any PostgreSQL URL for local development |
+| `R2_ACCOUNT_ID` | For files | Cloudflare account ID |
+| `R2_ACCESS_KEY_ID` | For files | R2 API token access key |
+| `R2_SECRET_ACCESS_KEY` | For files | R2 API token secret |
+| `R2_BUCKET_NAME` | For files | Private R2 bucket name |
+| `NEXT_PUBLIC_APP_URL` | Yes | Public origin for links/CORS |
+| `CRON_SECRET` | For cleanup | Bearer token for `/api/cron/cleanup` |
+
+File uploads return `503 STORAGE_NOT_CONFIGURED` until the R2 variables are set.
+Existing legacy Catbox messages remain readable/downloadable through the
+allowlisted `/api/download` redirect.
 
 ## Scripts
 
 ```bash
-npm run dev        # Start dev server
-npm run build      # Build for production
-npm run start      # Start production server
-npm run lint       # Lint code
-npm run typecheck  # Type check
-npm run db:push    # Push database schema
-npm run db:studio  # Open Drizzle Studio
+npm run dev         # Start development server
+npm run build       # Production build
+npm run start       # Start production server
+npm run typecheck   # TypeScript check (tsc --noEmit)
+npm run lint        # Next.js ESLint
+npm test            # Run Vitest once
+npm run test:watch  # Run Vitest in watch mode
+npm run db:generate # Generate Drizzle migration from schema
+npm run db:push     # Push schema to database
+npm run db:studio   # Drizzle Studio
 ```
 
-## Project Structure
+## Tests
 
-```
-tempchat/
-├── app/
-│   ├── page.tsx              # Landing
-│   ├── create/page.tsx       # Create room
-│   ├── join/page.tsx         # Join room
-│   ├── chat/[code]/page.tsx  # Chat room
-│   └── api/                  # API routes
-├── components/
-│   ├── ui/                  # UI components (shadcn)
-│   └── chat/                 # Chat components
-│       ├── ChatHeader.tsx
-│       ├── ChatInput.tsx
-│       ├── MessageBubble.tsx
-│       ├── EmptyState.tsx
-│       └── LoadingState.tsx
-├── lib/                      # Utilities
-├── hooks/                    # React hooks
-├── types/                    # TypeScript types
-└── drizzle/                  # Database schema
+Unit tests cover pure libraries (`lib/files`, `lib/messages`,
+`lib/validation`, `lib/code-generator`, client identity/upload/settings helpers),
+hooks (room sync, upload queue, chat actions), key chat components, create/join
+flows, and API route behavior. Run everything with:
+
+```bash
+npm run typecheck && npm run lint && npm test && npm run build
 ```
 
-## Markdown Examples
+## Security & Privacy
 
-### Headers
-```markdown
-# H1 Heading
-## H2 Heading
-### H3 Heading
-```
+- **No accounts:** users are identified per room by a random UUID stored in
+  `localStorage["tempchat:identity:<CODE>"]`; direct `/chat/CODE` links show a
+  join gate instead of inventing an identity.
+- **No end-to-end encryption:** the server and database can read message content
+  to store, deliver, and export it.
+- **Code-based access:** anyone with a room code/link can join, and anyone with
+  a TempShare link or unguessable ID can download the file. Share only with
+  people you trust.
+- **File safety:** markdown is rendered without raw HTML, inline downloads are
+  limited to safe MIME types, legacy download redirects use an exact host
+  allowlist, and storage keys sanitize filenames.
+- **Ephemeral data:** rooms expire (1 hour, 24 hours, or 7 days) and TempShare
+  links after 7 days. `/api/cron/cleanup` marks expired rooms and deletes R2
+  objects and expired/pending rows. Rooms/messages are kept after expiry so
+  `/ended` summaries and exports still work. Deleted messages clear their
+  content immediately.
+- No third-party analytics or ad trackers.
 
-### Text Formatting
-```markdown
-**Bold text**
-*Italic text*
-~~Strikethrough~~
-`inline code`
-```
+## Limitations
 
-### Code Blocks
-```javascript
-// JavaScript with syntax highlighting
-function hello() {
-  console.log("Hello, World!");
-}
-```
-
-### Lists
-```markdown
-- Unordered item
-- Another item
-
-1. Ordered item
-2. Second item
-```
-
-### Blockquotes
-```markdown
-> This is a quote
-```
-
-### Tables
-```markdown
-| Header | Header |
-|--------|--------|
-| Cell   | Cell   |
-```
+- No end-to-end encryption; trust is based on unguessable codes/IDs and server
+  access controls.
+- Cleaning is scheduled, not instantaneous: expired objects/rows may remain
+  briefly until the next cleanup run.
+- TempShare uploads are anonymous; add edge rate limiting/Turnstile if you are
+  exposed to abuse.
+- Polling sync is designed for small groups/quick rooms; each visible client
+  polls every 1.5 s.
 
 ## License
 

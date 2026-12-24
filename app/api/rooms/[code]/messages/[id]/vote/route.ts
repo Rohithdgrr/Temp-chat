@@ -1,7 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { NextRequest } from "next/server";
+import { and, eq, isNull } from "drizzle-orm";
 import { messages } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { requireDb, requireActiveMember, requireActiveRoom } from "@/lib/api/room-auth";
+import { handleApiError, noStoreJson, parseJson } from "@/lib/api/http";
+import { ApiError } from "@/lib/api/errors";
+import { uuidSchema, voteSchema } from "@/lib/validation";
+import { buildMessageDTOWithReply } from "@/lib/api/message-helpers";
 import type { PollOption } from "@/types/message";
 
 export const dynamic = "force-dynamic";
@@ -11,50 +15,52 @@ export async function POST(
   { params }: { params: Promise<{ code: string; id: string }> }
 ) {
   try {
-    if (!db) {
-      return NextResponse.json({ error: "Database not configured" }, { status: 500 });
+    const database = requireDb();
+    const { code, id } = await params;
+    const room = await requireActiveRoom(code);
+    if (!uuidSchema.safeParse(id).success) {
+      throw new ApiError(404, "MESSAGE_NOT_FOUND", "Message not found");
     }
+    const { optionId, userId } = await parseJson(request, voteSchema);
+    const member = await requireActiveMember(room.id, userId);
 
-    const { id } = await params;
-    const body = await request.json();
-    const { optionId, userId } = body;
-
-    if (!optionId || !userId) {
-      return NextResponse.json({ error: "Option ID and userId required" }, { status: 400 });
-    }
-
-    const existingMessage = await db.query.messages.findFirst({
-      where: eq(messages.id, id),
+    const message = await database.query.messages.findFirst({
+      where: and(eq(messages.id, id), eq(messages.roomId, room.id), isNull(messages.deletedAt)),
     });
+    if (!message) throw new ApiError(404, "MESSAGE_NOT_FOUND", "Message not found");
 
-    if (!existingMessage) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 });
+    const rawOptions = Array.isArray(message.pollOptions)
+      ? (message.pollOptions as PollOption[])
+      : [];
+    if (!rawOptions.some((opt) => opt.id === optionId)) {
+      throw new ApiError(400, "INVALID_OPTION", "Poll option not found");
     }
 
-    const pollOptions = (existingMessage.pollOptions as PollOption[]) || [];
-    
-    const updatedOptions = pollOptions.map((opt) => {
-      if (opt.id === optionId) {
-        if (!opt.voters.includes(userId)) {
-          return {
-            ...opt,
-            votes: opt.votes + 1,
-            voters: [...opt.voters, userId],
-          };
-        }
+    const selectedHasVote = rawOptions
+      .find((opt) => opt.id === optionId)
+      ?.voters?.includes(member.id);
+
+    const updatedOptions: PollOption[] = rawOptions.map((opt) => {
+      const voters = Array.isArray(opt.voters) ? opt.voters : [];
+      let nextVoters: string[];
+      if (selectedHasVote) {
+        nextVoters = voters.filter((v) => v !== member.id);
+      } else {
+        nextVoters = voters.filter((v) => v !== member.id);
+        if (opt.id === optionId) nextVoters.push(member.id);
       }
-      return opt;
+      return { ...opt, voters: nextVoters, votes: nextVoters.length };
     });
 
-    const updatedMessage = await db
+    const updated = await database
       .update(messages)
-      .set({ pollOptions: updatedOptions })
-      .where(eq(messages.id, id))
+      .set({ pollOptions: updatedOptions, updatedAt: new Date() })
+      .where(eq(messages.id, message.id))
       .returning();
-
-    return NextResponse.json(updatedMessage[0]);
+    const saved = updated[0];
+    if (!saved) throw new ApiError(404, "MESSAGE_NOT_FOUND", "Message not found");
+    return noStoreJson(await buildMessageDTOWithReply(database, saved));
   } catch (error) {
-    console.error("Vote error:", error);
-    return NextResponse.json({ error: "Failed to vote" }, { status: 500 });
+    return handleApiError(error);
   }
 }

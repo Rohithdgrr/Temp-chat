@@ -33,3 +33,6 @@ coverage/
 # Misc
 *.tsbuildinfo
 next-env.d.ts
+
+# Local development storage fallback
+.local-storage/

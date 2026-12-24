@@ -1,20 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import {
-  Play, 
-  Pause, 
-  Volume2, 
-  VolumeX,
-  Maximize,
-  SkipBack,
-  SkipForward,
-  FileText,
-  Code,
-  X
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { File as FileIcon, FileText, Music, Play, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { classifyMime, isInlineSafeMime } from "@/lib/files/classify";
 import { cn, formatBytes } from "@/lib/utils";
 
 interface FilePreviewProps {
@@ -26,436 +16,261 @@ interface FilePreviewProps {
   className?: string;
 }
 
-export function FilePreview({ url, name, type, size, onClose, className }: FilePreviewProps) {
-  const isImage = type.startsWith("image/");
-  const isVideo = type.startsWith("video/");
-  const isAudio = type.startsWith("audio/");
-  const isText = type.startsWith("text/");
-  const isCode = isCodeFile(name);
-  const isPdf = type === "application/pdf";
+type PreviewKind = "image" | "video" | "audio" | "pdf" | "text" | "other";
 
-  if (isImage) {
-    return <ImagePreview url={url} name={name} onClose={onClose} className={className} />;
+function detectPreviewKind(type: string, name: string): PreviewKind {
+  const mime = (type || "").toLowerCase().split(";")[0].trim();
+  if (isInlineSafeMime(mime)) {
+    if (mime.startsWith("image/")) return "image";
+    if (mime.startsWith("video/")) return "video";
+    if (mime.startsWith("audio/")) return "audio";
+    if (mime === "application/pdf") return "pdf";
+    if (mime === "text/plain") return "text";
   }
-
-  if (isVideo) {
-    return <VideoPreview url={url} name={name} size={size} onClose={onClose} className={className} />;
-  }
-
-  if (isAudio) {
-    return <AudioPreview url={url} name={name} size={size} onClose={onClose} className={className} />;
-  }
-
-  if (isText || isCode || isPdf) {
-    return <DocumentPreview url={url} name={name} type={type} size={size} onClose={onClose} className={className} />;
-  }
-
-  return null;
+  const kind = classifyMime(mime, name);
+  if (kind === "image" && mime !== "image/svg+xml") return "image";
+  if (kind === "video") return "video";
+  if (kind === "audio") return "audio";
+  return "other";
 }
 
-function isCodeFile(filename: string): boolean {
-  const codeExtensions = [
-    'js', 'jsx', 'ts', 'tsx', 'json', 'html', 'css', 'scss',
-    'py', 'rb', 'php', 'java', 'c', 'cpp', 'h', 'hpp',
-    'go', 'rs', 'swift', 'kt', 'sql', 'sh', 'bash', 'zsh',
-    'md', 'txt', 'yml', 'yaml', 'xml', 'env', 'gitignore'
-  ];
-  const ext = filename.split('.').pop()?.toLowerCase() || '';
-  return codeExtensions.includes(ext);
-}
-
-function ImagePreview({ url, name, onClose, className }: { url: string; name: string; onClose?: () => void; className?: string }) {
+function CloseButton({ onClose }: { onClose?: () => void }) {
+  if (!onClose) return null;
   return (
-    <div className={cn("relative", className)}>
-      <img 
-        src={url} 
-        alt={name}
-        className="w-full rounded-xl"
-      />
-      {onClose && (
-        <Button
-          variant="secondary"
-          size="icon"
-          className="absolute top-2 right-2 bg-white/90 hover:bg-white"
-          onClick={onClose}
-        >
-          <X className="h-4 w-4" />
-        </Button>
-      )}
+    <Button
+      type="button"
+      variant="secondary"
+      size="icon"
+      className="absolute right-2.5 top-2.5 z-10 h-9 w-9 rounded-full border border-border/70 bg-card/90 shadow-soft backdrop-blur"
+      onClick={onClose}
+      aria-label="Close preview"
+    >
+      <X className="h-4 w-4" aria-hidden="true" />
+    </Button>
+  );
+}
+
+function FileMeta({
+  name,
+  size,
+}: {
+  name: string;
+  size: number;
+}) {
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="truncate text-sm font-semibold text-foreground" title={name}>
+        {name}
+      </p>
+      <p className="font-mono text-xs text-muted-foreground">{formatBytes(size)}</p>
     </div>
   );
 }
 
-function VideoPreview({ url, name, size, onClose, className }: { url: string; name: string; size: number; onClose?: () => void; className?: string }) {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const videoRef = useRef<HTMLVideoElement>(null);
+export function FilePreview({
+  url,
+  name,
+  type,
+  size,
+  onClose,
+  className,
+}: FilePreviewProps) {
+  const previewKind = detectPreviewKind(type, name);
+  const cardClass = cn("relative overflow-hidden rounded-2xl border-border/80", className);
 
-  const togglePlay = () => {
-    if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-      } else {
-        videoRef.current.play();
-      }
-      setIsPlaying(!isPlaying);
-    }
-  };
+  if (previewKind === "image") {
+    return (
+      <div className={cn("relative flex justify-center rounded-2xl bg-muted/40 p-2", className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={url}
+          alt={name}
+          className="max-h-[70dvh] w-auto max-w-full rounded-xl object-contain"
+        />
+        <CloseButton onClose={onClose} />
+      </div>
+    );
+  }
 
-  const toggleMute = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
-    }
-  };
-
-  const skip = (seconds: number) => {
-    if (videoRef.current) {
-      videoRef.current.currentTime += seconds;
-    }
-  };
-
-  const handleTimeUpdate = () => {
-    if (videoRef.current) {
-      setCurrentTime(videoRef.current.currentTime);
-    }
-  };
-
-  const handleLoadedMetadata = () => {
-    if (videoRef.current) {
-      setDuration(videoRef.current.duration);
-    }
-  };
-
-  const formatTime = (time: number) => {
-    const mins = Math.floor(time / 60);
-    const secs = Math.floor(time % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  return (
-    <Card className={cn("overflow-hidden", className)}>
-      <div className="relative bg-black">
+  if (previewKind === "video") {
+    return (
+      <Card className={cardClass}>
+        <CloseButton onClose={onClose} />
         <video
-          ref={videoRef}
           src={url}
-          className="w-full max-h-96 object-contain"
-          onTimeUpdate={handleTimeUpdate}
-          onLoadedMetadata={handleLoadedMetadata}
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
-          controls={false}
+          controls
+          playsInline
+          preload="metadata"
+          className="max-h-[70dvh] w-full bg-black"
         />
-        
-        {/* Custom Controls */}
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-          {/* Progress Bar */}
-          <div className="h-1 bg-white/30 rounded-full mb-3 cursor-pointer"
-            onClick={(e) => {
-              if (videoRef.current) {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const pos = (e.clientX - rect.left) / rect.width;
-                videoRef.current.currentTime = pos * duration;
-              }
-            }}
-          >
-            <div 
-              className="h-full bg-indigo-500 rounded-full"
-              style={{ width: `${(currentTime / duration) * 100}%` }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-white hover:bg-white/20"
-                onClick={() => skip(-10)}
-              >
-                <SkipBack className="h-4 w-4" />
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-white hover:bg-white/20"
-                onClick={togglePlay}
-              >
-                {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-white hover:bg-white/20"
-                onClick={() => skip(10)}
-              >
-                <SkipForward className="h-4 w-4" />
-              </Button>
-
-              <span className="text-white text-xs ml-2">
-                {formatTime(currentTime)} / {formatTime(duration)}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-white hover:bg-white/20"
-                onClick={toggleMute}
-              >
-                {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-white hover:bg-white/20"
-                onClick={() => videoRef.current?.requestFullscreen()}
-              >
-                <Maximize className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+        <div className="flex items-center gap-2 p-3.5">
+          <FileMeta name={name} size={size} />
         </div>
+      </Card>
+    );
+  }
 
-        {onClose && (
-          <Button
-            variant="secondary"
-            size="icon"
-            className="absolute top-2 right-2 bg-white/90 hover:bg-white"
-            onClick={onClose}
+  if (previewKind === "audio") {
+    return (
+      <Card className={cardClass}>
+        <CloseButton onClose={onClose} />
+        <div className="space-y-3.5 p-4 pr-14">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Music className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <FileMeta name={name} size={size} />
+          </div>
+          <audio
+            src={url}
+            controls
+            preload="metadata"
+            className="w-full min-w-0"
+          />
+        </div>
+      </Card>
+    );
+  }
+
+  if (previewKind === "pdf") {
+    return (
+      <Card className={cardClass}>
+        <CloseButton onClose={onClose} />
+        <div className="flex items-center gap-2.5 border-b border-border/70 p-3 pr-14">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
+            <FileText className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <FileMeta name={name} size={size} />
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2.5 text-xs font-semibold text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="h-4 w-4" />
-          </Button>
-        )}
-      </div>
+            Open
+          </a>
+        </div>
+        <iframe
+          src={url}
+          title={name}
+          className="h-[60dvh] w-full bg-muted"
+        />
+      </Card>
+    );
+  }
 
-      <div className="p-3 bg-gray-50">
-        <p className="font-medium text-gray-900 truncate">{name}</p>
-        <p className="text-xs text-gray-500">{formatBytes(size)}</p>
-      </div>
-    </Card>
-  );
-}
-
-function AudioPreview({ url, name, size, onClose, className }: { url: string; name: string; size: number; onClose?: () => void; className?: string }) {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const audioRef = useRef<HTMLAudioElement>(null);
-
-  const togglePlay = () => {
-    if (audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause();
-      } else {
-        audioRef.current.play();
-      }
-      setIsPlaying(!isPlaying);
-    }
-  };
-
-  const handleTimeUpdate = () => {
-    if (audioRef.current) {
-      setCurrentTime(audioRef.current.currentTime);
-    }
-  };
-
-  const handleLoadedMetadata = () => {
-    if (audioRef.current) {
-      setDuration(audioRef.current.duration);
-    }
-  };
-
-  const formatTime = (time: number) => {
-    const mins = Math.floor(time / 60);
-    const secs = Math.floor(time % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+  if (previewKind === "text") {
+    return <TextPreview url={url} name={name} size={size} onClose={onClose} className={cardClass} />;
+  }
 
   return (
-    <Card className={cn("overflow-hidden", className)}>
-      <div className="p-6 bg-gradient-to-r from-purple-50 to-indigo-50">
-        <audio
-          ref={audioRef}
-          src={url}
-          onTimeUpdate={handleTimeUpdate}
-          onLoadedMetadata={handleLoadedMetadata}
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
-          controls={false}
-          className="hidden"
-        />
-
-        <div className="flex items-center gap-4">
-          {/* Play Button */}
-          <Button
-            size="icon"
-            className="h-14 w-14 rounded-full bg-indigo-600 hover:bg-indigo-700 shadow-lg"
-            onClick={togglePlay}
-          >
-            {isPlaying ? (
-              <Pause className="h-6 w-6" />
-            ) : (
-              <Play className="h-6 w-6 ml-1" />
-            )}
-          </Button>
-
-          {/* Progress & Info */}
-          <div className="flex-1">
-            {/* Progress Bar */}
-            <div className="h-2 bg-white/50 rounded-full mb-2 cursor-pointer"
-              onClick={(e) => {
-                if (audioRef.current) {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const pos = (e.clientX - rect.left) / rect.width;
-                  audioRef.current.currentTime = pos * duration;
-                }
-              }}
-            >
-              <div 
-                className="h-full bg-indigo-500 rounded-full transition-all"
-                style={{ width: `${(currentTime / duration) * 100}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-gray-900 truncate">{name}</p>
-              <p className="text-xs text-gray-500">
-                {formatTime(currentTime)} / {formatTime(duration)}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {onClose && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="absolute top-2 right-2"
-          onClick={onClose}
+    <Card className={cardClass}>
+      <CloseButton onClose={onClose} />
+      <div className="flex items-center gap-3 p-4 pr-14">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <FileIcon className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <FileMeta name={name} size={size} />
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <X className="h-4 w-4" />
-        </Button>
-      )}
+          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+          Open
+        </a>
+      </div>
     </Card>
   );
 }
 
-function DocumentPreview({ url, name, type, size, onClose, className }: { url: string; name: string; type: string; size: number; onClose?: () => void; className?: string }) {
+function TextPreview({
+  url,
+  name,
+  size,
+  onClose,
+  className,
+}: {
+  url: string;
+  name: string;
+  size: number;
+  onClose?: () => void;
+  className?: string;
+}) {
   const [content, setContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [truncated, setTruncated] = useState(false);
 
   useEffect(() => {
-    const fetchContent = async () => {
-      try {
-        const response = await fetch(url);
-        const text = await response.text();
-        setContent(text.slice(0, 5000)); // Limit to 5000 chars for preview
-        setLoading(false);
-      } catch (err) {
-        setError(true);
-        setLoading(false);
-      }
-    };
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true);
+    setError(false);
+    setContent(null);
+    setTruncated(false);
 
-    if (url) {
-      fetchContent();
-    }
+    (async () => {
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error("Preview fetch failed");
+        const text = await response.text();
+        if (!active) return;
+        const limit = 20_000;
+        setContent(text.slice(0, limit));
+        setTruncated(text.length > limit);
+      } catch (err) {
+        if (!active || (err as { name?: string })?.name === "AbortError") return;
+        setError(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [url]);
 
-  const isPdf = type === "application/pdf";
-  const language = getLanguageFromFilename(name);
-
   return (
-    <Card className={cn("overflow-hidden", className)}>
-      <div className="p-3 bg-gray-50 border-b flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-indigo-100 flex items-center justify-center">
-            <FileText className="h-4 w-4 text-indigo-600" />
-          </div>
-          <div>
-            <p className="font-medium text-gray-900 text-sm truncate">{name}</p>
-            <p className="text-xs text-gray-500">{formatBytes(size)}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            asChild
-          >
-            <a href={url} target="_blank" rel="noopener noreferrer">
-              Open Original
-            </a>
-          </Button>
-          {onClose && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
+    <Card className={className}>
+      <CloseButton onClose={onClose} />
+      <div className="flex items-center gap-2.5 border-b border-border/70 p-3 pr-14">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <FileText className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <FileMeta name={name} size={size} />
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2.5 text-xs font-semibold text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Open
+        </a>
       </div>
-
-      <div className="max-h-96 overflow-auto">
+      <div className="max-h-[50dvh] overflow-auto bg-muted/40">
         {loading ? (
-          <div className="p-8 text-center text-gray-500">
-            Loading preview...
-          </div>
+          <p className="p-6 text-center text-sm text-muted-foreground">
+            Loading preview…
+          </p>
         ) : error ? (
-          <div className="p-8 text-center text-gray-500">
-            Unable to preview this file
-          </div>
+          <p className="p-6 text-center text-sm text-muted-foreground">
+            Unable to preview this file.
+          </p>
         ) : (
-          <div className="bg-gray-900 p-4">
-            {isPdf ? (
-              <iframe
-                src={url}
-                className="w-full h-80"
-                title={name}
-              />
-            ) : (
-              <pre className="text-sm text-green-400 font-mono overflow-x-auto">
-                <code>{content}</code>
-              </pre>
-            )}
-          </div>
+          <pre className="whitespace-pre-wrap break-words p-4 font-mono text-xs leading-relaxed text-foreground">
+            {content}
+          </pre>
         )}
       </div>
-
-      {content && content.length >= 5000 && (
-        <div className="p-2 bg-gray-50 border-t text-center text-xs text-gray-500">
-          Preview limited to first 5000 characters
-        </div>
+      {truncated && (
+        <p className="border-t border-border/70 px-3 py-2 text-center text-[11px] font-medium text-muted-foreground">
+          Preview limited to the first 20,000 characters
+        </p>
       )}
     </Card>
   );
-}
-
-function getLanguageFromFilename(filename: string): string {
-  const ext = filename.split('.').pop()?.toLowerCase() || '';
-  const langMap: Record<string, string> = {
-    js: 'javascript', jsx: 'javascript',
-    ts: 'typescript', tsx: 'typescript',
-    py: 'python', rb: 'ruby',
-    php: 'php', java: 'java',
-    c: 'c', cpp: 'cpp',
-    html: 'html', css: 'css',
-    json: 'json', xml: 'xml',
-    md: 'markdown', sql: 'sql',
-    sh: 'bash', go: 'go',
-    rs: 'rust'
-  };
-  return langMap[ext] || 'text';
 }

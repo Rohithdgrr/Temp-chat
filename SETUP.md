@@ -1,195 +1,151 @@
-# Setup Instructions for TempChat
+# TempChat Setup
 
-## Prerequisites
+This guide takes you from a fresh clone to a working local instance with
+private Cloudflare R2 uploads, database migrations, and cleanup cron.
 
-You need to install the following:
+## 1. Prerequisites
 
-### 1. Node.js (Required)
+- Node.js 18+ and npm
+- PostgreSQL 14+: a Neon project (free tier works) for production, or a local
+  PostgreSQL server for development (`*.neon.tech` URLs use the Neon HTTP
+  driver; other PostgreSQL URLs use `pg`)
+- A Cloudflare account with R2 enabled (for file uploads and TempShare)
 
-Download and install from: https://nodejs.org/
-
-**For Windows:**
-- Download the Windows Installer (.msi)
-- Run the installer
-- Restart your terminal/command prompt
-- Verify installation:
-  ```bash
-  node --version
-  npm --version
-  ```
-
-### 2. Git (Optional but recommended)
-
-Download from: https://git-scm.com/
-
-## Quick Setup
-
-### Step 1: Open Terminal
-
-Open Command Prompt or PowerShell:
-```
-Press Win + R, type "cmd", press Enter
-```
-
-### Step 2: Navigate to Project
-
-```bash
-cd "C:\Users\Your\Path\tempchat"
-```
-
-### Step 3: Install Node.js (if not installed)
-
-Download from: https://nodejs.org/
-
-### Step 4: Install Dependencies
+## 2. Install Dependencies
 
 ```bash
 npm install
+cp .env.example .env.local
 ```
 
-### Step 5: Set Up Services
+## 3. Configure Environment Variables
 
-#### Neon PostgreSQL (Free)
-1. Go to: https://neon.tech
-2. Sign up for free
-3. Create a new project
-4. Copy the connection string
-5. Create `.env.local` file:
-   ```
-   DATABASE_URL="postgresql://user:pass@host/db?sslmode=require"
-   ```
+Fill in `.env.local`:
 
-#### Cloudflare R2 (Free)
-1. Go to: https://dash.cloudflare.com
-2. Sign up for free
-3. Create R2 bucket named `tempchat-files`
-4. Create API token
-5. Add to `.env.local`:
-   ```
-   R2_ACCOUNT_ID="your-account-id"
-   R2_ACCESS_KEY_ID="your-access-key"
-   R2_SECRET_ACCESS_KEY="your-secret"
-   R2_BUCKET_NAME="tempchat-files"
-   R2_PUBLIC_URL="https://pub-xxx.r2.dev"
-   ```
+| Variable | Description |
+| --- | --- |
+| `DATABASE_URL` | Neon connection string (`?sslmode=require`), or a local PostgreSQL URL such as `postgresql://postgres@127.0.0.1:5432/tempchat` |
+| `R2_ACCOUNT_ID` | Cloudflare account ID (found in the dashboard URL) |
+| `R2_ACCESS_KEY_ID` | R2 API token access key |
+| `R2_SECRET_ACCESS_KEY` | R2 API token secret |
+| `R2_BUCKET_NAME` | Private bucket name, e.g. `tempchat-files` |
+| `NEXT_PUBLIC_APP_URL` | App origin, e.g. `http://localhost:3000` |
+| `CRON_SECRET` | Long random string used as Bearer token for cleanup |
 
-### Step 6: Initialize Database
+Notes:
+
+- A public R2 URL is **not** used. New uploads/downloads go through short-lived
+  signed URLs; the bucket stays private.
+- Uploads return `503 STORAGE_NOT_CONFIGURED` until all four R2 variables are set.
+- Generate `CRON_SECRET` with `openssl rand -hex 32` (or any long random value).
+
+## 4. Create the Private R2 Bucket
+
+1. Open the Cloudflare dashboard → **R2 Object Storage**.
+2. Create a bucket, e.g. `tempchat-files`. Leave public access disabled (do not
+   enable an `r2.dev` subdomain).
+3. Create an **R2 API Token** with Object Read & Write access scoped to this
+   bucket. Copy its Access Key ID and Secret Access Key into `.env.local`.
+4. Copy `R2_ACCOUNT_ID` from the dashboard URL.
+
+### Configure CORS (required for browser uploads)
+
+Direct browser `PUT` uploads only work when the bucket allows CORS for your
+origins. Edit the origins in `scripts/r2-cors.json` if your production domain
+differs, then apply it to the bucket:
+
+- Cloudflare Dashboard → R2 → your bucket → **Settings → CORS Policy → Add
+  CORS Policy**, or use Wrangler:
+  ```bash
+  npx wrangler r2 bucket cors put tempchat-files --file scripts/r2-cors.json
+  ```
+
+The policy allows `PUT`, `GET`, and `HEAD`, the `content-type` header (required
+by presigned uploads), and exposes `ETag`. Re-apply it whenever you add origins.
+
+## 5. Database Setup
+
+Push the schema directly from `lib/db/schema.ts`:
 
 ```bash
 npm run db:push
 ```
 
-### Step 7: Start Development Server
+For controlled environments or local PostgreSQL, apply the SQL migrations in
+`drizzle/` instead:
+
+```bash
+# Example with psql
+psql "$DATABASE_URL" -f drizzle/0000_moaning_electro.sql
+psql "$DATABASE_URL" -f drizzle/0001_neat_phantom_reporter.sql
+```
+
+The upgrade migration (`0001_*`) is additive (new `files` and `share_files`
+tables plus nullable/defaulted columns) so older app versions can keep running
+during rollout and application rollback does not require dropping tables.
+
+## 6. Cleanup Cron
+
+Expired rooms are marked `ended`, and expired/pending R2 objects and rows are
+deleted by:
+
+```text
+GET /api/cron/cleanup
+Authorization: Bearer <CRON_SECRET>
+```
+
+- **Vercel:** add a cron job pointing at `/api/cron/cleanup` with the
+  `Authorization` header set via your scheduler, or invoke it from a scheduled
+  function. A daily schedule is enough for most deployments.
+- **Other hosts / local testing:** schedule `curl` (or any HTTP client) with the
+  same header. Example:
+  ```bash
+  curl -H "Authorization: Bearer $CRON_SECRET" \
+    http://localhost:3000/api/cron/cleanup
+  ```
+- Without `CRON_SECRET` the route returns `503 CRON_NOT_CONFIGURED`; with a wrong
+  or missing header it returns `401`.
+
+## 7. Run Locally
 
 ```bash
 npm run dev
 ```
 
-### Step 8: Open Browser
+Open http://localhost:3000:
 
-Go to: http://localhost:3000
+1. Go to `/create` and create a room — you land in chat immediately and the
+   invite sheet opens.
+2. Open a second browser/incognito window and visit the invite link or `/join`
+   with the 6-character code.
+3. Try messages, reactions, pins, file uploads, voice notes, and `/share`.
 
-## Alternative: Quick Preview Without Setup
+Run the quality gates:
 
-If you want to preview the UI without setting up databases:
-
-1. The project structure is complete
-2. Install Node.js from: https://nodejs.org/
-3. Run the setup commands above
-4. Visit http://localhost:3000
+```bash
+npm run typecheck && npm run lint && npm test && npm run build
+```
 
 ## Troubleshooting
 
-### "npm is not recognized"
-- Restart your terminal after installing Node.js
-- Or add Node.js to PATH
+| Symptom | Likely cause / fix |
+| --- | --- |
+| Upload fails immediately with a CORS/network error | Bucket CORS missing or wrong origin/methods/headers. Apply `scripts/r2-cors.json` for your exact origin (scheme + host + port) and allow `content-type`. |
+| `503 STORAGE_NOT_CONFIGURED` | One of `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` is missing; restart the dev server after editing `.env.local`. |
+| `410 ROOM_EXPIRED` or redirect to `/ended` | The room passed its expiry time (1 hour / 24 hours / 7 days). Create a new room or export before expiry. |
+| File preview/download link stops working after a while | Signed R2 URLs are short-lived (downloads 5 minutes, uploads 15 minutes). Reload the chat or click download again to get a fresh redirect. |
+| `422 UPLOAD_NOT_FOUND` when sending a file message | The direct R2 upload did not complete before finalizing (aborted or interrupted). Retry the upload. |
+| `401 UNAUTHORIZED`/`403` in chat | Your stored room identity is missing or stale (e.g. cleared storage or room reset). The chat clears the identity and shows the join gate; join again. |
+| `Cannot connect to database` | Check `DATABASE_URL` and that PostgreSQL is running. For Neon ensure `?sslmode=require` and verify the project is active; for local PostgreSQL verify host/port/database. |
+| Legacy Catbox file link shows unavailable | Legacy download redirects only allow `catbox.moe` / `catbox.to` hosts and the original object may have been removed externally. |
 
-### "Cannot connect to database"
-- Check your Neon connection string
-- Ensure `?sslmode=require` is at the end
+## Deployment Checklist
 
-### "Cannot upload files"
-- Check R2 credentials
-- Ensure CORS is configured on R2 bucket
-
-## VS Code Setup (Recommended)
-
-1. Download VS Code: https://code.visualstudio.com/
-2. Open the project folder
-3. Install recommended extensions:
-   - ESLint
-   - Prettier
-   - Tailwind CSS IntelliSense
-
-## Next Steps After Setup
-
-1. Create a room at `/create`
-2. Copy the room code
-3. Open another browser/tab to `/join`
-4. Enter the code
-5. Start chatting!
-
-## Features Working After Setup
-
-### Chat Features
-- Landing page with hero
-- Create room with QR code
-- Join room with OTP input
-- Real-time chat via SSE
-- Message bubbles with avatars
-- Typing indicators
-- Timer countdown
-- Export chat (JSON/TXT)
-- Session ended page
-- Mobile responsive
-- Toast notifications
-- Connection status
-
-### File Sharing
-- Upload images, videos, audio, and documents
-- Image previews with lightbox
-- Video player with controls
-- Audio player with progress bar
-- Document previews with icons
-- Download buttons for all files
-- Upload progress animations
-
-### Markdown Features
-- Full markdown rendering in chat
-- Headers (H1-H4)
-- Bold, italic, strikethrough text
-- Code blocks with syntax highlighting
-- Inline code
-- Ordered and unordered lists
-- Blockquotes
-- Links (auto-detected)
-- Tables (GitHub Flavored Markdown)
-- Horizontal rules
-
-### Input Box Features
-- **Preview Mode** - Click eye icon to see formatted output
-- **Auto-detect** - Automatically detects markdown syntax
-- **Code Detection** - Shows "Code detected" badge
-- **Code Execution** - Run JS/TS code directly in preview
-- **Copy Button** - One-click copy for messages
-- **Emoji Picker** - Full emoji selection grid
-
-### Sending Animations
-- Real-time sending progress bar
-- Animated dots during upload
-- Success checkmark animation
-- Failed state with retry option
-- Separate file upload cards with progress
-
-## Available Scripts
-
-```bash
-npm run dev        # Start development server
-npm run build      # Build for production
-npm run start      # Start production server
-npm run lint       # Run ESLint
-npm run typecheck  # Run TypeScript type check
-npm run db:push    # Push database schema to Neon
-npm run db:studio  # Open Drizzle Studio
-npm run db:generate # Generate database migrations
-```
+- [ ] R2 bucket created private; CORS applied for production and localhost origins
+- [ ] All environment variables set in hosting provider (including `CRON_SECRET`)
+- [ ] Migration `drizzle/0001_*.sql` applied to production database
+- [ ] Cleanup cron scheduled with `Authorization: Bearer <CRON_SECRET>`
+- [ ] Smoke test: create → join from invite link → send text/file/voice → reload →
+      download → export → expire → `/ended?code=`; `/share` upload → `/s/<id>`
+- [ ] Rollback plan: revert application code; additive schema tables/columns can
+      remain. If cron misbehaves, disable the schedule without affecting chat.
